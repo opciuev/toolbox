@@ -307,3 +307,25 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
  #driveHeader #help{width:27px}
  #homeBtn{padding:0 5px;font-size:12px}
 }
+#mapbox.large:has(#pathPreview:not([hidden])){display:flex;flex-direction:column;inset:5%;width:90%;height:90%;height:calc(var(--safeH) * .9);top:calc(var(--top) + var(--safeH) * .05)}
+#mapbox.large:has(#pathPreview:not([hidden])) #map{flex:1;min-height:0;height:0}
+#mapbox.large:has(#pathPreview:not([hidden])) :is(#undo,#toggleMap,small){display:none}
+#mapbox.large #zoom{right:8px;top:8px;width:42px;height:42px;z-index:1}
+#mapbox.large #zoom::after{content:'×';font-size:22px}
+#mapbox.large #zoom{font-size:0}
+#pathPreview{flex:none;background:#101d2c;padding:10px 4%;font-size:14px;text-align:center}
+#pathPreview label,#trial{display:flex;align-items:center;gap:7px;max-width:620px;margin:auto}
+#meters{flex:1;min-width:0;height:34px;accent-color:#7de1ce}
+#trial button{flex:1;padding:9px 0;font-size:13px;white-space:nowrap}
+.legend{color:#aabccc;font-size:12px;margin-top:6px}
+.legend b:first-child{color:#72f3cf}
+.legend b:last-child{color:#ff9586}
+@media(max-height:550px) and (orientation:landscape){
+ #mapbox.large:has(#pathPreview:not([hidden])){flex-direction:row}
+ #mapbox.large:has(#pathPreview:not([hidden])) #map{height:100%;width:0;min-width:0}
+ #pathPreview{width:43%;align-content:center;padding:8px 2%}
+ #trial{display:grid;grid-template-columns:1fr 1fr}
+}
+
+#extent{position:absolute;top:9px;left:9px;font-size:13px;padding:9px;background:#101d2ce6}
+#mapbox:not(.large) :is(#extent,#pathPreview){display:none}

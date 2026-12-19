@@ -45,6 +45,16 @@ export function demonstration(initial,path,id,side){
  return {segments,total,sample,time:0,playing:true,rate:1}
 }
 
+// Sample the same motion and collision model used for driving.
+export function forecast(from,dir,wheel,distance,collision){
+ const steps=Math.ceil(distance/.04)
+ for(let i=1;i<=steps;i++){
+  const len=distance*i/steps,pose=advance(from,dir*len,wheel)
+  const hit=collision(pose)
+  if(hit||i===steps)return {pose,hit,len,dir,wheel}
+ }
+}
+
 // Trace points fixed to the vehicle, in rear-axle coordinates.
 export function cornerPaths(ctx,from,step,scale){
  if(!step?.wheel)return

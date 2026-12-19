@@ -1,5 +1,5 @@
 import {complete,passed,sequence} from './curriculum'
-import {demonstration,cornerPaths} from './demo'
+import {demonstration,cornerPaths,forecast} from './demo'
 import {lessons,course,remaining} from './courses'
 import {homeScreen} from './home'
 import {analyse,askCoach,measure} from './review'
@@ -254,13 +254,49 @@ function undo(){
  frames.length=m[3];clock=frames.at(-1).time;route=null;speed=0;
  ;[pose,turn,gear]=m;stopped='';release();dirty=true;expected=null;invalidateAI()
 }
+let trialWheel='actual',wholeLot=false
+$('extent').onclick=()=>{wholeLot=!wholeLot;dirty=true}
+$('meters').oninput=()=>{dirty=true}
+function trial(value){
+ trialWheel=value
+ for(const b of $('trial').children){
+  b.classList.toggle('active',b.dataset.wheel===value)
+  b.setAttribute('aria-pressed',String(b.dataset.wheel===value))
+ }
+ dirty=true
+}
+for(const b of $('trial').children)b.onclick=()=>trial(b.dataset.wheel)
+function previewPath(c,scale){
+ const wheel=trialWheel==='actual'?turn:Number(trialWheel)
+ const distance=Number($('meters').value)
+ const result=forecast(pose,gear,wheel,distance,collision)
+ $('traceLabels').hidden=!wheel
+ const car=center(result.pose)
+ const color=result.hit?'#ff736c':'#9fe9ff'
+ c.save()
+ c.translate(car.x,car.z);c.rotate(-car.t)
+ c.fillStyle=color+'40';c.fillRect(-.9,-2.2,1.8,4.4)
+ c.strokeStyle=color;c.lineWidth=Math.max(.06,3/scale)
+ c.strokeRect(-.9,-2.2,1.8,4.4)
+ c.fillStyle=color;c.fillRect(-.55,-2.15,1.1,.22)
+ c.restore()
+ const status=$('forecast')
+ status.style.color=color
+ status.textContent=(gear===1?'倒车':'前进')+' '+distance.toFixed(1)+' 米 · '+(result.hit?'约 '+result.len.toFixed(2)+' 米'+result.hit:'预计转过 '+Math.round(abs(result.pose.t-pose.t)*180/pi)+'°')
+ return result
+}
 function mapDraw(){
  if($('map').hidden)return
- let a=$('map'),c=a.getContext('2d'),w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2
  const g=goal||pose
- const large=$('mapbox').classList.contains('large')||[13,16].includes(lessonId)
- const X=large?0:(pose.x+g.x)/2,Z=large?4:par&&!custom?5.2:(pose.z+g.z)/2
- const scale=large?Math.min(w/30,h/26):Math.min(w/Math.max(16,abs(pose.x-g.x)+9),h/Math.max(par&&!custom?Math.max(19,2*abs(pose.z-Z)+7):13,abs(pose.z-g.z)+8))
+ const expanded=$('mapbox').classList.contains('large')
+ const preview=expanded&&guides&&!demo&&!stopped
+ $('pathPreview').hidden=$('extent').hidden=!preview
+ $('extent').textContent=wholeLot?'看近处':'看全场'
+ const a=$('map'),c=a.getContext('2d'),w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2
+ const closeup=preview&&!wholeLot
+ const large=!closeup&&(expanded||[13,16].includes(lessonId))
+ const X=closeup?pose.x:large?0:(pose.x+g.x)/2,Z=closeup?pose.z:large?4:par&&!custom?5.2:(pose.z+g.z)/2
+ const scale=closeup?Math.min(w,h)/20:large?Math.min(w/30,h/26):Math.min(w/Math.max(16,abs(pose.x-g.x)+9),h/Math.max(par&&!custom?Math.max(19,2*abs(pose.z-Z)+7):13,abs(pose.z-g.z)+8))
  scaleInfo={X,Z,scale,w,h}
  c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-X,-Z)
  c.lineWidth=.08;c.strokeStyle='#b6974d';c.strokeRect(-14,-8,28,24)
@@ -276,7 +312,9 @@ function mapDraw(){
   c.save();c.translate(front.x+j*.87*cos(pose.t),front.z-j*.87*sin(pose.t));c.rotate(-pose.t+turn/1.5*Math.atan(2.7/4))
   c.fillStyle='#ffdb60';c.fillRect(-.12,-.36,.24,.72);c.restore()
  }
- c.beginPath();for(let i=0;i<61;i++){let p=move(pose,i*.105*gear);c.lineTo(p.x,p.z)}
+ const path=preview?previewPath(c,scale):{wheel:turn,len:6.3,dir:gear}
+ cornerPaths(c,pose,path,scale)
+ c.beginPath();for(let i=0;i<=60;i++){let p=advance(pose,path.len*i/60*gear,path.wheel);c.lineTo(p.x,p.z)}
  c.strokeStyle='#ffdc66';c.setLineDash([.33,.2]);c.lineWidth=.13;c.stroke()
 }
 function press(key,val,g){
@@ -360,11 +398,16 @@ function changeLevel(value){
 $('guide').onclick=()=>changeLevel(teach?'none':'full')
 
 $('reset').onclick=start
-$('zoom').onclick=()=>{$('mapbox').classList.toggle('large');dirty=true}
+$('zoom').onclick=()=>{
+ if(!demo){release();speed=0}
+ $('mapbox').classList.toggle('large')
+ wholeLot=false;trial('actual')
+}
 $('help').onclick=()=>{release();document.querySelector('dialog').showModal()}
 $('ok').onclick=()=>document.querySelector('dialog').close()
 onkeydown=e=>{
  if(!$('home').hidden||demo||document.querySelector('dialog[open]'))return
+ if($('mapbox').classList.contains('large')){if(e.key==='Escape')$('zoom').click();return}
  let k=e.code,v={ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',Space:'center',ArrowDown:'go',ArrowUp:'go'}[k]
  if(v){e.preventDefault();if(!e.repeat)press(k,v,k==='ArrowDown'?1:k==='ArrowUp'?-1:0)}
 }

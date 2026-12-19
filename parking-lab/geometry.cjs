@@ -62,3 +62,16 @@ console.log(lessons.length+' lessons, animated routes, full scores and bumper di
 const {sequence,places}=moduleFor('curriculum.js')
 const all=lessons.map((_,i)=>i)
 for(const ids of [sequence,places.flatMap(row=>row[2])])assert.deepEqual([...ids].sort((a,b)=>a-b),all)
+
+const {advance:moduleForAdvance}=moduleFor('planner.js')
+const {forecast}=moduleFor('demo.js')
+const origin={x:0,z:0,t:0}
+for(const dir of [-1,1])for(const wheel of [-1.5,0,1.5]){
+ const result=forecast(origin,dir,wheel,3,()=>'')
+ assert.deepEqual(result.pose,moduleForAdvance(origin,dir*3,wheel))
+}
+const blocked=forecast(origin,1,0,5,p=>p.z>=1.02?'wall':'')
+assert.equal(blocked.hit,'wall')
+assert(Math.abs(blocked.len-1.02)<=.04)
+assert.deepEqual(origin,{x:0,z:0,t:0})
+console.log('Trajectory endpoints and first contact passed')

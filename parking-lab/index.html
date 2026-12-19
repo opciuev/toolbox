@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>泊车练习场</title>
-<link rel="stylesheet" href="style.css?v=drive8"><link rel="stylesheet" href="training.css?v=drive8">
+<link rel="stylesheet" href="style.css?v=paths9"><link rel="stylesheet" href="training.css?v=paths9">
 <body>
 <div id="driving" hidden>
 <header id="driveHeader">
@@ -16,7 +16,13 @@
 <div class="mirror left"><canvas id="ml"></canvas><small>左后视镜</small></div>
 <div class="mirror right"><canvas id="mr"></canvas><small>右后视镜</small></div>
 
-<div id="mapbox"><canvas id="map"></canvas><small>点空位选目标</small><button id="undo">撤回</button><button id="zoom" aria-label="切换俯视图大小">⛶</button><button id="toggleMap" aria-controls="map" aria-expanded="true">隐藏</button></div>
+<div id="mapbox"><canvas id="map"></canvas><small>点空位选目标</small><button id="undo">撤回</button><button id="zoom" aria-label="切换俯视图大小">⛶</button><button id="toggleMap" aria-controls="map" aria-expanded="true">隐藏</button>
+<button id="extent" hidden>看全场</button><section id="pathPreview" hidden>
+<div id="forecast"></div>
+<label>预演距离<input aria-label="预演距离" id="meters" type="range" min="0.1" max="6" step="0.1" value="3"></label>
+<div id="trial"><button data-wheel="actual" class="active">当前方向</button><button data-wheel="-1.5">左打满</button><button data-wheel="0">回正</button><button data-wheel="1.5">右打满</button></div>
+<div class="legend"><span id="traceLabels"><b>内后轮</b> · <b>外前角</b></span>　仅预演，不移动车辆</div>
+</section></div>
 <footer>
 <div id="steer">
 <button id="l">❮<small>A</small></button>
@@ -35,7 +41,7 @@
 <button id="go">按住倒车 <kbd>↓</kbd></button><div id="note">松开即刹车</div></div>
 </footer>
 <section id="coach"><div><span id="step"></span></div><h2 id="action"></h2><p id="hint"></p><p id="comment"></p></section></main></div>
-<dialog><h2>怎么练倒车</h2><p>倒车时，想让车尾向右走，方向盘就往右打。车头会向左摆。向左倒时反过来。</p><p>抓住外圈绕着盘心转，手转多少，方向盘就转多少。也可以按住盘心左右拖动。松手后可以换个位置接着转。按空格回正。左右拖动主画面可从驾驶位转头看两侧和车后，松手保持视角，点「回正视线」看前方。俯视图里两条短黄线表示前轮朝向。</p><p>按住 ↓ 倒车，↑ 前进，松开停车。转向和停车都由你控制。实时提示只提供建议，碰撞时会刹停。点撤回可退到上次起步前。</p><p>停车后点左下图选目标。倒库可选中央及左右相邻的空位，侧方可点选框内前后位置。白色虚线框表示目标车身位置。</p><p>倒车线预测车尾两角沿当前方向倒车的轨迹。红、黄、绿横线分别对应后轴倒退约 0.5、1.5、3 米。颜色代表行驶距离，不检测障碍。点倒车影像查看整条线。点「复盘」检查停车位置并回放。</p><p>本模拟车从回正到打满为 1.5 圈。实车转向比、镜面和停车点各异，请在安全场地由教练指导练习。</p><button id="ok">开始练习</button></dialog>
+<dialog><h2>怎么练倒车</h2><p>倒车时，想让车尾向右走，方向盘就往右打。车头会向左摆。向左倒时反过来。</p><p>抓住外圈绕着盘心转，手转多少，方向盘就转多少。也可以按住盘心左右拖动。松手后可以换个位置接着转。按空格回正。左右拖动主画面可从驾驶位转头看两侧和车后，松手保持视角，点「回正视线」看前方。俯视图里两条短黄线表示前轮朝向。</p><p>按住 ↓ 倒车，↑ 前进，松开停车。转向和停车都由你控制。实时提示只提供建议，碰撞时会刹停。点撤回可退到上次起步前。</p><p>放大俯视图可试不同方向和距离，颜色标出内后轮与外前角。停车后点左上图选目标。倒库可选中央及左右相邻的空位，侧方可点选框内前后位置。白色虚线框表示目标车身位置。</p><p>倒车线预测车尾两角沿当前方向倒车的轨迹。红、黄、绿横线分别对应后轴倒退约 0.5、1.5、3 米。颜色代表行驶距离，不检测障碍。点倒车影像查看整条线。点「复盘」检查停车位置并回放。</p><p>本模拟车从回正到打满为 1.5 圈。实车转向比、镜面和停车点各异，请在安全场地由教练指导练习。</p><button id="ok">开始练习</button></dialog>
 <dialog id="settings" aria-labelledby="aiTitle">
 <h2 id="aiTitle">AI 讲解 · DeepSeek</h2>
 <p id="notice" role="status"></p>
@@ -137,4 +143,4 @@
 </section>
 <section id="sandbox" hidden><div class="feature"><div class="art"><canvas id="freeArt" width="1100" height="490"></canvas></div><div class="caption"><h1>自己的停车场</h1><p>从空地开始，摆放车辆、墙体、立柱和花坛。可以自由驾驶，也可以选定车位后练习停车。已保存的布局在编辑器「我的场地」中。</p><select id="environment" aria-label="选择环境"><option value="lot">室外空地</option><option value="garage">地下车库</option><option value="street">路边街景</option></select><div class="quick"><button id="bay">倒车入库</button><button id="parallel">侧方停车</button></div><button class="start" id="createLot">布置场地 <span>→</span></button><button id="driveFree">直接自由驾驶</button></div></div></section>
 </div></section>
-<script src="game.js?v=drive8"></script></body></html>
+<script src="game.js?v=paths9"></script></body></html>
