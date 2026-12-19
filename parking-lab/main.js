@@ -53,11 +53,18 @@ function record(kind){
  frames.push(f);submitted=false
  return f
 }
+// A manual camera toggle lasts until the next gear change or restart.
+function setGear(g,restart=false){
+ if(!restart&&gear===g)return
+ gear=g
+ setRear(g===1&&!mirrorOnly&&!flat)
+}
 function shiftGear(g){
  if(gear===g)return
  if(enabled)invalidateAI()
  const event=record('换挡')
- gear=event.to=g
+ event.to=g
+ setGear(g)
 }
 function release(){
  if([...controls.values()].includes('go'))record(stopped?'刹停':'停车')
@@ -66,7 +73,7 @@ function release(){
 function start(){
  faceFront()
  if(training)delete training.resume
- release();stopped='';turn=0;gear=training?.path[0].dir??1;history=[];speed=0
+ release();stopped='';turn=0;setGear(training?.path[0].dir??1,true);history=[];speed=0
  $('learn').classList.toggle('active',!!drill)
  $('edit').classList.toggle('active',!!custom&&!drill&&!training)
  $('driveTitle').textContent=lessonId!==null?lessons[lessonId][1]:drill?'热身训练':custom?'自由练习场':par?'侧方停车':'倒车入库'
@@ -259,7 +266,7 @@ function undo(){
  release()
  let m=history.pop();if(!m)return start()
  frames.length=m[3];clock=frames.at(-1).time;route=null;speed=0;
- ;[pose,turn,gear]=m;stopped='';release();dirty=true;expected=null;invalidateAI()
+ ;[pose,turn]=m;setGear(m[2]);stopped='';release();dirty=true;expected=null;invalidateAI()
 }
 let trialWheel='actual',wholeLot=false
 $('extent').onclick=()=>{wholeLot=!wholeLot;dirty=true}
@@ -825,7 +832,7 @@ $('branch').onclick=()=>{
  while(i>0&&frames[i].stopped)i--
  const f=frames[i]
  submitted=false;previous=frames;frames=frames.slice(0,i+1);if(f.kind)frames[i]={...f,kind:undefined,to:undefined};clock=f.time
- pose={...f.pose};turn=f.turn;gear=f.gear;speed=0;stopped='';history=[]
+ pose={...f.pose};turn=f.turn;setGear(f.gear);speed=0;stopped='';history=[]
  expected=null;route=null;invalidateAI();report.close();dirty=true
 }
 function beginLesson(kind){
@@ -924,7 +931,7 @@ function showFrame(seconds){
  demo.time=Math.max(0,Math.min(demo.total,seconds))
  if(demo.time>=demo.total)demo.playing=false
  const f=demo.sample(demo.time)
- pose=f.pose;gear=f.gear;turn=f.turn;speed=demo.playing?f.speed:0
+ pose=f.pose;setGear(f.gear);turn=f.turn;speed=demo.playing?f.speed:0
  demo.frame=f;dirty=true
  updateTrackKey()
  $('progress').textContent=(f.index+1)+' / '+demo.segments.length
@@ -983,7 +990,6 @@ function launch(id,side,watch=false){
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
  if(id>=6){training=course(id);custom=training.items}
  start()
- if(rear)setRear(false)
  if(watch)demonstrate()
 }
 $('world').addEventListener('webglcontextlost',fallback)

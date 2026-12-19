@@ -7,6 +7,9 @@ const physics='const {'+Object.keys(imports).join(',')+'}=imports;'
 const code=fs.readFileSync('main.js','utf8')
 const dummy={classList:{add(){},remove(){},toggle(){}},querySelector(){return {}}}
 new Function('imports','document','layout','assert','invalidateAI','faceFront',physics+code.slice(code.indexOf('const $'),code.indexOf('function info'))+`
+const mirrorOnly=false,flat=false
+function setRear(open){rear=open}
+
 let count=0
 for(par of [false,true])for(s of [1,-1])for(mode of (par?[0,1,2,3,4]:[0,1,2,3])){
  start()

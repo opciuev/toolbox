@@ -28,6 +28,7 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
  for(const [width,height] of [[440,956],[956,440]]){
   await page.setViewportSize({width,height})
   assert(await page.isHidden('#map'))
+  assert(await page.isHidden('#rear'))
   assert(await page.isVisible('#undo'))
   assert.match(await page.innerText('#toggleMap'),/退出盲练/)
   await tap('toggleMap')
