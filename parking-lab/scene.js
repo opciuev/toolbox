@@ -126,6 +126,12 @@ function marker(x,z){
 }
 for(let i=-2;i<=2;i++)marker(i*1.7,-10)
 flush()
+const exterior=new T.Group()
+scene.add(exterior);group=exterior
+car(0,-1.3,0x337dca)
+shape(0,.7,.91,.46,.14,.04,white)
+shape(0,1.554,-1.44,1.27,.012,1.58,0x203d51)
+flush();exterior.children[0].castShadow=false
 group=body
 shape(0,.64,-1.3,1.8,.97,4.4,0x337dca)
 shape(0,1.25,-1.25,1.64,.74,2.82,0x203d51)
@@ -138,6 +144,18 @@ shape(.84*s,1.27,.12,.1,.74,.19,0x337dca)
 }
 flush();body.children[0].castShadow=false
 // Window surrounds rotate with the car, independent of the driver's gaze.
+// The opaque exterior includes solid windows. Draw only the hood from inside.
+const hood=new T.Group()
+scene.add(hood);group=hood
+shape(0,1.06,-3.02,1.78,.12,.96,0x337dca)
+for(const s of [-1,1]){
+ shape(.84*s,1.12,-3.02,.095,.035,.94,0x549de5)
+ shape(.69*s,1.121,-3.02,.015,.005,.95,0x205ca1,cube,-s*.09)
+}
+shape(0,.6,-2.12,1.78,1.01,.71,0x263446)
+shape(0,1.09,-2.51,1.78,.09,.14,0x203348)
+flush();hood.children[0].castShadow=false
+const ceilingCut=new T.Plane(new T.Vector3(0,-1,0),2.7)
 const cabin=new T.Group()
 scene.add(cabin);group=cabin
 for(const side of [-1,1]){
@@ -322,7 +340,7 @@ function lines(turn){
  coords.needsUpdate=shades.needsUpdate=true;ribbon.setDrawRange(0,count)
 }
 const rearCtx=document.getElementById('rear').getContext('2d')
-function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=0){
+function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=0,outside=false){
  const y=elevation(x,z),grade=Math.atan(elevation(x-Math.sin(t),z-Math.cos(t))-y)
  lines(turn);paths.position.set(x,y,z);paths.rotation.set(grade,t,0,'YXZ');paths.visible=guides
  let W=world.clientWidth,H=world.clientHeight,p=Math.min(devicePixelRatio,1.6)
@@ -333,6 +351,8 @@ function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=
  cam.rotation.set(-pitch+grade*Math.cos(angle),t+angle,0,'YXZ');cam.fov=fov;if(!cam.view?.enabled)cam.aspect=w/h;cam.updateProjectionMatrix()
  renderer.setViewport(0,bottom,w,h);renderer.render(scene,cam)
  }
+ exterior.visible=false
+ hood.visible=false
  cabin.visible=false
  body.visible=true
  mirrors.forEach((ctx,i)=>{
@@ -350,12 +370,29 @@ function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=
  }
  paths.visible=false
  cabin.position.copy(body.position);cabin.rotation.copy(body.rotation)
- cabin.visible=Math.abs(headYaw)>.01
+ cabin.visible=!outside&&Math.abs(headYaw)>.01
  const portrait=innerWidth<=innerHeight
+ if(outside){
+  exterior.position.copy(body.position);exterior.rotation.copy(body.rotation);exterior.visible=true
+  const azimuth=t+headYaw,focusX=x-1.3*Math.sin(t),focusZ=z-1.3*Math.cos(t)
+  cam.position.set(focusX+4*Math.sin(azimuth),y+7.5,focusZ+4*Math.cos(azimuth))
+  cam.lookAt(focusX,y+.65,focusZ)
+  cam.fov=rear?82:portrait?72:61
+  cam.setViewOffset(world.width,world.height*(rear?1.03:portrait?.84:.78),0,0,world.width,world.height)
+  // Keep garage roofs and beams out of the elevated view.
+  ceilingCut.constant=y+2.7
+  renderer.clippingPlanes=[ceilingCut]
+  renderer.setViewport(0,0,world.width,world.height)
+  renderer.render(scene,cam)
+  renderer.clippingPlanes=[]
+  cam.clearViewOffset()
+  return
+ }
+ hood.position.copy(body.position);hood.rotation.copy(body.rotation);hood.visible=true
  const height=Math.round(world.height*(portrait?.59:.72))
  // Extend the original field of view down behind the controls.
  cam.setViewOffset(world.width,height,0,0,world.width,world.height)
- view(-.28,-1.6,headYaw+(slope&&z<9?.19:0),.18,portrait?78:56,world.width,world.height)
+ view(-.28,-1.6,headYaw+(slope&&z<9?.19:0),portrait?.11:.18,portrait?78:56,world.width,world.height)
  cam.clearViewOffset()
 }
 const sky=new T.Mesh(new T.SphereGeometry(130,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float h;void main(){h=position.y/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(.88,.95,1.),vec3(.22,.63,.97),smoothstep(.0,.50,h)),1.);}'}))

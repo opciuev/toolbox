@@ -275,7 +275,7 @@ body:not(.flat) #go{font-size:21px;min-height:56px;height:38%;padding:0;border-r
  body:not(.flat,.immersive,.showing) #options:has(#side:not([hidden]))~#coach{top:calc(1% + 104px);max-height:calc(31% - 110px)}
  body.showing:not(.flat) #coach{top:1%;max-height:21%}
  #coach h2{font-size:14px}
- body:not(.flat) .mirror:not(.enlarged){top:35%;height:18%}
+ body:not(.flat) .mirror:not(.enlarged){top:39%;height:17%}
  body:not(.flat) footer{height:45%}
  body:not(.flat) #steer{left:31%;bottom:62px;--w:min(56vw,calc((var(--safeH) - var(--head)) * .45 - 70px))}
  body:not(.flat) #drive{right:3%;bottom:62px;height:var(--pedals);--pedals:min(56vw,calc((var(--safeH) - var(--head)) * .45 - 70px));width:36%;gap:7px}
@@ -331,7 +331,7 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #mapbox:not(.large) :is(#extent,#pathPreview){display:none}
 
 /* Keep the rear monitor separate from the windshield and both mirrors. */
-#camera{
+#viewMode,#camera{
  position:absolute;z-index:1;left:52%;bottom:5%;transform:translateX(-50%);
  min-height:40px;padding:8px 13px;border:1px solid #8de9ce85;border-radius:12px;
  background:#102333ed;color:#abf8e2;font-size:13px;box-shadow:0 3px 12px #0004;
@@ -344,7 +344,7 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 }
 #camera:hover{filter:none}
 @media(max-aspect-ratio:1/1){
- #camera{top:20%;left:2%;bottom:auto;transform:none;max-width:42%}
+ #camera,#viewMode{top:20%;left:2%;bottom:auto;transform:none;max-width:42%}
  #camera[aria-expanded=true]{width:42%;height:14%}
  #options:not(:has(#side:not([hidden]))) #guide{grid-column:1/-1}
 }
@@ -360,3 +360,15 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #turnLegend b:nth-child(3){color:#64b5ff}
 #turnLegend b:nth-child(4){color:#ffcf52}
 #turnLegend b:nth-child(5){color:#ff856d}
+.flat #viewMode,.blind #viewMode{display:none}
+.outside .mirror{visibility:hidden}
+#viewMode{bottom:calc(5% + 46px)}
+#viewMode[aria-pressed=true]{background:#96efda;color:#112c30}
+#camera[aria-expanded=true]{top:clamp(48px,10%,68px);left:50%;bottom:auto;transform:translateX(-50%);z-index:2;height:25%}
+.immersive #camera[aria-expanded=true]{top:2%}
+@media(max-aspect-ratio:1/1){
+ #viewMode{top:20%;left:23.5%;bottom:auto}
+ #viewMode,#camera{padding:5px 4px;font-size:12px;width:20.5%}
+ #camera[aria-expanded=true],.immersive #camera[aria-expanded=true]{top:20%;width:42%;height:14%}
+ main:has(#camera[aria-expanded=true]) #viewMode{left:2%;width:24%}
+}

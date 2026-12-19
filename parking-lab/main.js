@@ -435,8 +435,8 @@ function loop(now){
   }
  }
  if(dirty){
- let view=[pose.x,pose.z,pose.t,par,s,turn,rear,headYaw,innerWidth,innerHeight].join()
- if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch,mirrorYaw,headYaw);lastView=view}
+ let view=[pose.x,pose.z,pose.t,par,s,turn,rear,headYaw,outside,innerWidth,innerHeight].join()
+ if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch,mirrorYaw,headYaw,outside);lastView=view}
  mapDraw();info();dirty=false
  }
  requestAnimationFrame(loop)
@@ -464,7 +464,7 @@ document.addEventListener('fullscreenchange',()=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&!$('exitScreen').hidden&&!document.querySelector('dialog[open]'))exitScreen()
 })
-let headYaw=0,lookDrag=null
+let headYaw=0,lookDrag=null,outside=false
 const windshield=$('world'),lookFront=$('lookFront')
 function look(angle){
  headYaw=Math.max(-pi,Math.min(pi,angle))
@@ -476,6 +476,16 @@ function look(angle){
 }
 function faceFront(){lookDrag=null;look(0)}
 lookFront.onclick=faceFront
+const viewMode=$('viewMode')
+function setOutside(on){
+ outside=on
+ document.body.classList.toggle('outside',on)
+ viewMode.setAttribute('aria-pressed',String(on))
+ viewMode.textContent=on?'回驾驶位':'车外视角'
+ windshield.setAttribute('aria-label',on?'车外视角，左右拖动绕车观察':'驾驶视角，左右拖动转头')
+ faceFront()
+}
+viewMode.onclick=()=>setOutside(!outside)
 windshield.onpointerdown=e=>{
  if(flat||lookDrag||e.button!==0)return
  windshield.setPointerCapture(e.pointerId)
@@ -719,6 +729,7 @@ function practiceMode(on){
  if(flat&&on)return
  if(mirrorOnly===on)return
  if(on)prior={level,guides,map:!$('map').hidden}
+ if(on)setOutside(false)
  mirrorOnly=on
  document.body.classList.toggle('blind',on)
  $('blindMode').checked=$('blindHome').checked=on
