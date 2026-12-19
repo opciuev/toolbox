@@ -22,7 +22,7 @@ function diagram(canvas,id,side){
   objects.push(obj('ego',5*side,-.6,-side*Math.PI/2),obj('car',-3.1,4.7),obj('car',3.1,4.9))
   if(id===-1)objects.push(obj('bed',-8,0,Math.PI/2),obj('pillar',-5,1),obj('cone',-1,0))
  }else{
-  objects=course(id).items
+  objects=course(id,false,side).items
   const focus=objects.filter(o=>['ego','bay','car'].includes(o.kind))
   const xs=focus.map(o=>o.x),zs=focus.map(o=>o.z)
   const scale=(id===13||id===16)?24:Math.min(w/(Math.max(...xs)-Math.min(...xs)+8),h/(Math.max(...zs)-Math.min(...zs)+6))
@@ -44,11 +44,11 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  function pick(id){
   current=id
   const [,name,description,difficulty]=lessons[id]
-  const mirror=(t,i)=>side===1||i>5?t:t.replace(/[左右]/g,v=>v==='左'?'右':'左')
+  const mirror=(t,i)=>side===1||(i>6&&i!==12)?t:t.replace(/[左右]/g,v=>v==='左'?'右':'左')
   $('courseTitle').textContent=mirror(name,id)
   $('focus').textContent=mirror(description,id)
   $('difficulty').textContent=difficulty
-  $('mirrorLot').hidden=id>5
+  $('mirrorLot').hidden=id>6&&id!==12
   $('mirrorLot').textContent=mirror('右侧入位 ⇄',id)
   $('breadcrumb').textContent=groups[group][0]+'　/　第 '+(groups[group][2].indexOf(id)+1)+' 课'
   const completed=passed()

@@ -227,6 +227,10 @@ function advice(){
 }
 function info(){
  let [msg,tip]=demo?[demo.frame.title,demo.frame.tip]:advice()
+ if((demo||teach)&&[6,12].includes(lessonId)&&!stopped){
+  const degrees=Math.round(abs(offset(pose,goal).t)*180/pi)
+  tip='与车位方向相差 '+degrees+'°。'+tip
+ }
  if((demo||teach)&&lessonId===31)tip+=' 距路沿 '+Math.round(measure(pose,blocks.filter(o=>o.kind==='curb'))[0].gap*100)+' 厘米。'
  if((teach||demo)&&[17,18,19,32].includes(lessonId)&&!stopped){
   const body=center(pose)
@@ -988,7 +992,7 @@ function launch(id,side,watch=false){
  if(id===13||id===16||id===21)environment=({13:'ramp',16:'roof',21:'hill'})[id]
  if([8,26,31].includes(id))environment="street"
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
- if(id>=6){training=course(id);custom=training.items}
+ if(id>=6){training=course(id,false,side);custom=training.items}
  start()
  if(watch)demonstrate()
 }

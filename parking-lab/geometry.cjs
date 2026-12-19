@@ -46,6 +46,29 @@ for(let id=6;id<lessons.length;id++){
 }
 const {demonstration}=moduleFor('demo.js')
 const {analyse,measure}=moduleFor('review.js')
+for(const id of [6,12])for(const side of [1,-1]){
+ const {items,path}=course(id,false,side),goal=goalFor(items),blocks=items.filter(solid)
+ const start=axle(items.find(o=>o.kind==='ego')),dir=id===6?1:-1
+ assert(Math.abs(Math.abs(goal.t-start.t)-Math.PI/3)<1e-8)
+ assert.deepEqual(path.map(n=>n.wheel),[0,1.5*side,0])
+ assert(path.every(n=>n.dir===dir))
+ for(const wheel of [0,side*1.5]){
+  for(let j=0;j<=500;j++){
+   const p=advance(start,j*.04*dir,wheel)
+   if(impact(center(p),blocks))break
+   assert(!inside(p,goal),'constant steering must not pass angled parking')
+  }
+ }
+ const demo=demonstration(start,path,id,side)
+ let gap=Infinity
+ for(let j=0;j<=500;j++){
+  const p=demo.sample(demo.total*j/500).pose
+  assert(!impact(center(p),blocks))
+  gap=Math.min(gap,measure(p,blocks)[0].gap)
+ }
+ assert(inside(demo.sample(demo.total).pose,goal))
+ console.log('Angled parking',id,side,'minimum gap (cm)',Math.round(gap*100))
+}
 for(let i=6;i<lessons.length;i++){
  const {items,path}=course(i),goal=goalFor(items),blocks=items.filter(solid)
  const initial=axle(items.find(o=>o.kind==='ego'))

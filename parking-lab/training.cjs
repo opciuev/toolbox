@@ -56,6 +56,17 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
  await tap('resume')
  if(await page.isChecked('#blindHome'))await tap('blindHome')
  await tap('places')
+ for(const id of [6,12]){
+  await page.getByRole('button',{name:'室外车场',exact:true}).tap()
+  await page.tap('#choices [data-id="'+id+'"]')
+  for(const side of ['右','左']){
+   assert.match(await page.innerText('#mirrorLot'),new RegExp(side+'侧入位'))
+   await tap('begin');await snap('angled'+id+side)
+   assert.match(await page.innerText('#action'),new RegExp((id===6?'倒车':'前进')+'约 2.5 米'))
+   assert.match(await page.innerText('#hint'),new RegExp('60°.*'+side+'打死'))
+   await tap('homeBtn');await tap('mirrorLot')
+  }
+ }
  for(const [title,id] of [['地下车库',13],['地下车库',20],['坡道与楼顶',16],['室外车场',19],['室外车场',25],['坡道与楼顶',21],['窄巷',11],['地下车库',24]]){
   await page.getByRole('button',{name:title,exact:true}).tap()
   await page.tap('#choices [data-id="'+id+'"]');await tap('begin')

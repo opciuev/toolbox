@@ -1,4 +1,4 @@
-import {obj,center,world,axle} from './lot'
+import {obj,center,axle} from './lot'
 import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const lessons=[
@@ -8,13 +8,13 @@ export const lessons=[
  ['侧方位','空位靠边','观察两侧后视镜，熟悉转向、回正、反打的顺序。','基础'],
  ['侧方位','仅有后车','留意车尾与后车的距离，别只顾着看路沿。','基础'],
  ['入库','垂直倒库','先直退，再转弯。留意两侧车位边线和车头外摆。','进阶'],
- ['入库','斜列倒库','对准倾斜车位的中心线，沿车位方向倒入。','基础'],
+ ['入库','斜列倒库','从通道直退，判断向右打方向的时机。车身与斜线平行后回正，倒入两车之间。','进阶'],
  ['入库','车头驶入','前进驶入垂直车位，控制内侧后轮与邻车的距离。','进阶'],
  ['出库','侧方位出库','先确认周围环境，再观察前车车尾，分段转出并回到车道。','进阶'],
  ['出库','两车之间出库','向前开出车位，等后轮有足够空间再转弯。','进阶'],
  ['转弯掉头','直角转弯 · 90°','过直角路口时看内侧后轮，也要给外侧车头留出空间。','进阶'],
  ['转弯掉头','窄路掉头 · 180°','在封闭场地练习前进、后退、再前进。换向前停稳，观察车身四周。','挑战'],
- ['入库','斜列正入','沿斜列车位的方向前进，观察左右间距。','基础'],
+ ['入库','斜列正入','沿通道前进，向右转入斜位。留意右后轮与邻车的间距，对正后回正。','进阶'],
  ['地下车库','商场螺旋下坡','沿左弯下行 270°，靠近出口时回正，驶入 B2 终点框。注意内侧后轮和外侧车头。模拟场景。','挑战'],
  ['地下车库','双柱夹位','在两根立柱之间倒入，注意车身两侧和后方墙面。','基础'],
  ['地下车库','尽头靠墙出库','驶出两车之间的车位，避开前墙，右转进入通道。','进阶'],
@@ -36,7 +36,7 @@ export const lessons=[
  ['侧方位','入位后 · 右边还很空','车身已经平行，离右侧路沿还远。先看前后空隙，再分两次向右挪，比较每一步离路沿的距离。','纠偏'],
  ['看点与车感','左后角太近 · 退车调直','左后角窄、左前角宽。确认左前角有空间，向右小打倒车，前后间距接近时回正。','纠偏']
 ]
-export function course(id,endWall=false){
+export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
  if(id===31){
@@ -109,15 +109,19 @@ export function course(id,endWall=false){
   p=id===9?{x:0,z:5.65,t:0}:{x:6,z:.55,t:pi/2}
   path=id===9?[[0,-1.1],[1.5,-2*pi],[0,-3]]:[[0,-2],[1.5,-2*pi],[0,-1.1]]
   for(const x of [-3.1,3.1])items.push(obj('car',x,4.8))
- }else{
-  const bay=obj('bay',0,4,.58)
-  const ego={...obj('ego',0,0,.58+(id===12?pi:0)),...world(bay,0,-7)}
-  p=axle(ego);path=[[0,id===12?-7:7]]
+ }else if(id===6||id===12){
+  // Start parallel to the aisle. Work back from the target using the same axle model as driving.
+  const dir=id===6?1:-1,angle=pi/3,heading=side*(-pi/2+dir*angle)
+  path=[[0,dir*2.5],[side*1.5,dir*4*angle],[0,dir*(dir===1?3.6:1.5)]]
+  p=axle(obj('ego',0,4,heading))
+  for(const [wheel,d] of [...path].reverse())p=advance(p,-d,wheel)
+  // Adjacent bays share an aisle edge and a perpendicular spacing of one bay width.
   for(const j of [-1,1]){
-   const pos=world(bay,3.1*j,0)
-   items.push(obj('bay',pos.x,pos.z,.58),obj('car',pos.x,pos.z,.58))
+   const x=j*3.1/Math.sin(angle)
+   items.push(obj('bay',x,4,heading),obj('car',x,4,heading))
   }
- }
+  for(const z of [-4.2,7])items.push(obj('curb',0,z,0,26,.22))
+ }else throw new RangeError('Unknown course '+id)
  if(endWall)wall(0,-2,20,.25)
  items.push(center(p))
  for(const [wheel,d] of path)p=advance(p,d,wheel)
