@@ -173,7 +173,12 @@ export async function askCoach(key,r,signal,details=evidence(r),batch){
 export function measure(p,blocks){
  const me=center(p),distances=[]
  for(const o of blocks){
-  const q=local(o,me)
+  // The midpoint of a long wall can be behind the car while the wall is alongside.
+  let q=local(o,me)
+  if(['wall','curb','bed'].includes(o.kind)){
+   const at=local(me,o),clamp=(x,size)=>Math.max(-size/2,Math.min(size/2,x))
+   q=local(world(o,clamp(at.x,o.w),clamp(at.z,o.h)),me)
+  }
   const circular=['round','post'].includes(o.kind)
   const gap=circular?Math.max(0,Math.hypot(Math.max(0,abs(q.x)-.9),Math.max(0,abs(q.z)-2.2))-o.w/2):clearance(me,o)
   const direction=abs(q.x)<.9?(q.z<0?'前':'后'):abs(q.z)<2.2?(q.x<0?'左':'右'):(q.x<0?'左':'右')+(q.z<0?'前':'后')

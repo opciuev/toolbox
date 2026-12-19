@@ -163,7 +163,7 @@ for(const id of [14,23,25,33,34,35,36,37,38]){
   assert(f.tip)
  }
 }
-assert.equal(new Set(sequence).size,22)
+assert.equal(new Set(sequence).size,26)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
 {
  const {parseSummary,legacyPoints}=moduleFor('review.js')
@@ -174,3 +174,38 @@ console.log('Practical courses: constraints, clearances and straight shortcuts p
  assert.throws(()=>parse([point,point]))
  assert.deepEqual(legacyPoints('1. 步骤5-8：转向。改法：看间距。\n2. 步骤14–18：换挡。\n3. 步骤62-65：回正。',65).map(p=>[p.start,p.end]),[[5,8],[14,18],[62,65]])
 }
+
+// A small change at the critical turn must be enough to expose the obstacle.
+// Keep a usable reference route on both layouts and forbid straight shortcuts.
+for(const [id,segment] of [[0,0],[1,0],[5,0],[6,1],[10,0],[11,1],[12,0],[22,0],[39,1],[40,1],[41,0],[42,1]]){
+ for(const side of [1,-1]){
+  const {items,path}=course(id,false,side),goal=goalFor(items),blocks=items.filter(solid)
+  const initial=axle(items.find(o=>o.kind==='ego'))
+  function drive(error){
+   let p=initial,min=Infinity
+   for(const [i,n] of path.entries()){
+    const d=n.dir*(n.len+(i===segment?error:0)),count=Math.ceil(Math.abs(d)/.02)
+    for(let j=0;j<count;j++){
+     p=advance(p,d/count,n.wheel)
+     if(impact(center(p),blocks))return true
+     if(!error)min=Math.min(min,measure(p,blocks)[0].gap)
+    }
+   }
+   if(!error){
+    assert(inside(p,goal))
+    assert(min>.15&&min<.35,'clearance '+[id,side,min])
+   }
+   return false
+  }
+  assert(!drive(0),'blocked route '+[id,side])
+  const failures=[-.35,.35].filter(error=>drive(error)).length
+  assert(failures>=([10,11,22,40,41,42].includes(id)?2:1),'turn window '+[id,side])
+  for(const dir of [-1,1])for(let j=0;j<600;j++){
+   const p=advance(initial,dir*j*.04,0)
+   if(impact(center(p),blocks))break
+   assert(!inside(p,goal),'straight path '+id)
+  }
+ }
+}
+console.log('Both orientations passed clearance and 35 cm timing tests')
+assert.equal(measure({x:0,z:10,t:0},[obj('wall',1.3,4,0,.2,24)])[0].direction,'右')

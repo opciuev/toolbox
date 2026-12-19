@@ -1,19 +1,22 @@
 import {obj,center,axle} from './lot'
 import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
+export const alleyLessons=[10,22,42,39,40,11,41]
+export const reversible=id=>id<=6||id===12||alleyLessons.includes(id)
+export const sideText=(text,id,side)=>side<0&&reversible(id)?text.replace(/[左右]/g,v=>v==='左'?'右':'左'):text
 export const lessons=[
  ['侧方位','左侧花坛 · 窄路','右侧前后夹车。车尾切入时看左前角与花坛，反打时看右前角和前车。','窄路'],
  ['侧方位','前后夹车','判断开始转向的位置，留出车头摆动空间。','进阶'],
  ['侧方位','单车参照','先练绕过前车的车尾，再观察车身与路沿是否平行。','基础'],
  ['侧方位','空位靠边','观察两侧后视镜，熟悉转向、回正、反打的顺序。','基础'],
  ['侧方位','仅有后车','留意车尾与后车的距离，别只顾着看路沿。','基础'],
- ['入库','垂直倒库','先直退，再转弯。留意两侧车位边线和车头外摆。','进阶'],
- ['入库','斜列倒库','从通道直退，判断向右打方向的时机。车身与斜线平行后回正，倒入两车之间。','进阶'],
+ ['入库','垂直倒库','车位宽 2.4 米，对面有墙。直退后转弯，看近侧邻车和外摆的车头。','进阶'],
+ ['入库','斜列倒库','两侧邻车间距有限。从通道直退，判断向右打方向的时机。车身与斜线平行后回正，倒入两车之间。','进阶'],
  ['入库','车头驶入','前进驶入垂直车位，控制内侧后轮与邻车的距离。','进阶'],
  ['出库','侧方位出库','先确认周围环境，再观察前车车尾，分段转出并回到车道。','进阶'],
  ['出库','两车之间出库','向前开出车位，等后轮有足够空间再转弯。','进阶'],
- ['转弯掉头','直角转弯 · 90°','过直角路口时看内侧后轮，也要给外侧车头留出空间。','进阶'],
- ['转弯掉头','窄路掉头 · 180°','在封闭场地练习前进、后退、再前进。换向前停稳，观察车身四周。','挑战'],
+ ['转弯掉头','3.13 米窄巷 · 直角弯','过直角路口时看内侧后轮，也要给外侧车头留出空间。','进阶'],
+ ['转弯掉头','6.7 米路宽 · 多把掉头','两墙之间无法一把掉头。示范分五段交替前进、倒车。每次先确认哪一端余量小，再停稳换向。','挑战'],
  ['入库','斜列正入','沿通道前进，向右转入斜位。留意右后轮与邻车的间距，对正后回正。','进阶'],
  ['地下车库','商场螺旋下坡','沿左弯下行 270°，靠近出口时回正，驶入 B2 终点框。注意内侧后轮和外侧车头。模拟场景。','挑战'],
  ['地下车库','双柱夹位','从通道摆头，倒进两柱之间。先看近柱，再看另一侧车角，最后检查后墙。','进阶'],
@@ -24,7 +27,7 @@ export const lessons=[
  ['看点与车感','调镜 · 门把手参照','点「辅助」试调左右镜。前门把手为黄，后门把手为白。看把手和边线的相对变化，再用测距核对。','基础'],
  ['地下车库','柱位车头正入','前进绕过柱角再摆正，留意内侧后轮。','挑战'],
  ['入库','上坡停车','沿坡面驶入车位，控制前杠与墙的距离。只练位置，不模拟手刹和溜车。','进阶'],
- ['转弯掉头','通道被占 · 绕行','右侧停着一辆车，向左错开后回正，再从窄通道穿过。','挑战'],
+ ['转弯掉头','老小区 · 交错停车','右侧第一辆车挡路，前方左侧又停了一辆。先从左边过，等车尾让开再向右错位，注意右前角与墙。','挑战'],
  ['入库','驾驶侧开门余量','车位左侧有邻车，尝试把车停得稍靠右。到位后核对驾驶侧空隙，实际开门还受车门尺寸影响。','进阶'],
  ['出库','车库口被挡','出口右侧被横停车辆占用，先向左偏移再回正，通过缺口。','挑战'],
  ['入库','无标线停车','对照两辆邻车的方向和车尾，在中间倒入。练习时隐藏车位，复盘时显示参考框。','挑战'],
@@ -40,12 +43,65 @@ export const lessons=[
  ['地下车库','对面是墙 · 分两把入库','通道不足以照搬大角度斜摆。小幅摆头，倒到库口，再前进修正角度。每次换向前停稳并重新看四周。','挑战'],
  ['出库','侧方被夹 · 先争取空间','前车离得近，后方还有余量。先量两头间距，判断能退多少。驶出时看前车后角，也要看车尾和路沿。','进阶'],
  ['出库','车头朝里 · 倒出有横车','两侧有车，通道对面还有横停车辆。过早转会扫到邻车，退得太远又会逼近横车。找出能转向的区间。','挑战'],
- ['地下车库','入库一半 · 左后角贴柱','接手一辆斜着入库的车。先判断继续倒会不会更贴柱，再利用前方空间调整。车头摆动时别漏看右侧邻车。','纠偏']
+ ['地下车库','入库一半 · 左后角贴柱','接手一辆斜着入库的车。先判断继续倒会不会更贴柱，再利用前方空间调整。车头摆动时别漏看右侧邻车。','纠偏'],
+ ['窄巷','窄路遇车 · 倒进让车口','前方有车，直退仍会挡道。向右后方退进凹位，别让左前角扫墙。停稳后检查车头是否还伸在通道里。对向车静止。','挑战'],
+ ['窄巷','4.65 米巷 · 倒进院门','院门净宽 2.6 米。对墙挡住车头，门柱限制车尾。找出能换向的位置，分几次把车身摆正再退入院内。','高难'],
+ ['侧方位','6 米短位 · 对面有墙','车长 4.4 米，前后总共只多 1.6 米。先看外摆的车头，再看前车后角和路沿。车尾进位后，还要在两车之间挪正。','高难'],
+ ['窄巷','走错路 · 原路倒出','没有掉头空间。沿两辆错开停放的车之间倒回入口。看车尾能否绕过车角，也看车头会不会扫墙。','高难']
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
- if([14,23,25,33,34,35,38].includes(id)){
+ if(id===0||id===1){
+  p={x:0,z:6.6-8*Math.sin(a)-b*Math.cos(a)-1.75,t:0}
+  path=[[0,1.75],[1.5,4*a],[0,b],[-1.5,4*a],[0,-.85]]
+  items.push(obj('car',3.25,-.88),obj('car',3.25,10.15),obj('curb',4.66,4,0,.26,24))
+  if(id===0)items.push(obj('bed',-2.65,4,0,1.1,24))
+ }else if(id===5){
+  p={x:5.75,z:-.3,t:-pi/2}
+  path=[[0,1.75],[1.5,2*pi],[0,1.9]]
+  for(const x of [-2.4,2.4])items.push(obj('car',x,4.55),obj('bay',x,4.5,0,2.4,5.3))
+  wall(0,-2.6,28,.24);wall(0,7.42,28,.24)
+ }else if(id===22||id===42){
+  // Staggered parking: each obstruction closes the other half of the lane.
+  const bend=(wheel,x)=>{
+   const r=2.7/Math.tan(wheel/1.5*Math.atan(2.7/4))
+   return r*Math.acos(1-x/(2*r))
+  }
+  const first=bend(.5,.48),second=bend(.75,1.56)
+  p={x:-.3,z:14.55,t:0}
+  path=[[-.5,-first],[.5,-first],[0,-5.69],[.75,-second],[-.75,-second],[0,-.69]]
+  for(const x of [-2.52,2.52])wall(x,4,.2,24)
+  items.push(obj('car',1.27,6.7),obj('car',-1.27,-5,pi))
+  if(id===42){
+   wall(0,-7.8,4.84,.2)
+   for(const [wheel,d] of path)p=advance(p,d,wheel)
+   path=path.reverse().map(([wheel,d])=>[wheel,-d])
+  }
+ }else if(id===39){
+  const radius=2.7/Math.tan(.5*Math.atan(2.7/4)),arc=radius*Math.acos(1-2.35/(2*radius))
+  p={x:0,z:1.25,t:0}
+  path=[[0,1.1],[.75,arc],[-.75,arc],[0,.65]]
+  wall(-1.82,4,.2,24);wall(1.42,-2.95,.2,10.1)
+  wall(3.66,7.6,.2,11);wall(2.44,13.2,2.64,.2)
+  items.push(obj('car',0,-5.35,pi))
+ }else if(id===40){
+  p={x:0,z:7.7,t:0}
+  path=[[0,-3],...[-10,37,-10,25,-8].map(deg=>[Math.sign(deg)*1.5,deg*pi/45]),[0,5.4]]
+  for(const [wheel,d] of [...path].reverse())p=advance(p,-d,wheel)
+  wall(0,-2.35,26,.2)
+  for(const sign of [-1,1]){
+   wall(sign*7.15,2.5,11.7,.2)
+   wall(sign*1.4,5.8,.2,6.4)
+  }
+  wall(0,9.15,3,.3)
+ }else if(id===41){
+  p={x:0,z:6.1,t:0}
+  path=[[0,1.8],[1.5,48*pi/45],[-1.5,37*pi/45],[1.5,-5*pi/45],[-1.5,6*pi/45],[0,-.55]]
+  for(const [wheel,d] of [...path].reverse())p=advance(p,-d,wheel)
+  items.push(obj('car',0,-.2),obj('car',0,10.2),obj('curb',1.44,4,0,.24,24))
+  wall(-4.82,4,.2,24)
+ }else if([14,23,25,33,34,35,38].includes(id)){
   // Construct the approach backwards so the marked bay stays fixed.
   const end=id===34,posts=id===14
   path=[[0,-3],[-1.5,-pi],[1.5,pi],[0,4.8]]
@@ -56,11 +112,14 @@ export function course(id,endWall=false,side=1){
   if(posts)path=[[0,-2],[-1.5,-pi],[1.5,pi],[0,5.6]]
   p={x:0,z:5.6,t:0}
   for(const [wheel,d] of [...path].reverse())p=advance(p,-d,wheel)
-  items.push(obj('car',id===23?-2.62:id===38?-3.35:-3.05,4.55))
-  if(end)wall(1.68,1,.32,14)
-  else items.push(obj('car',id===23?2.22:2.85,id===25?4.2:posts?4.8:4.55))
-  if(posts)for(const x of [-1.65,1.65])items.push(obj('pillar',x,2.1))
-  if(id===35)wall(0,-4,20,.25)
+  const left=({14:2.55,23:2.62,25:2.23,33:2.4,34:2.35,35:3.05,38:3.35})[id]
+  items.push(obj('car',-left,posts?4.8:4.55))
+  if(end)wall(1.46,1,.32,14)
+  else items.push(obj('car',posts?2.65:id===38?2.85:2.28,id===25?4.2:posts?4.8:4.55))
+  if(posts)for(const x of [-1.51,1.51])items.push(obj('pillar',x,2.1))
+  if(id===35)wall(0,-3.92,26,.25)
+  if([25,33,34].includes(id))wall(0,-5.48,28,.25)
+  if(posts)wall(0,-6.2,28,.25)
   if(id===38)items.push(obj('pillar',-2.05,4.9))
   wall(0,7.35,20,.25)
  }else if(id===36){
@@ -98,11 +157,10 @@ export function course(id,endWall=false,side=1){
   p={x:0,z:10,t:0};path=[[0,-7]]
   if(id===26)items.push(obj('car',0,-3.7))
   else{wall(0,-1.5,10,.3);for(const x of [-2.1,2.1])items.push(obj('curb',x,4,0,.2,16))}
- }else if(id===22||id===24){
+ }else if(id===24){
   p={x:0,z:11,t:0};path=[[-1.5,-2.4],[1.5,-2.4],[0,-7]]
-  wall(-3.8,4,.25,23)
-  if(id===22)items.push(obj('car',.9,1))
-  else{items.push(obj('car',2.22,.4,pi/2));wall(3.2,7,.2,8)}
+  wall(-3.62,4,.25,23)
+  items.push(obj('car',1.96,.4,pi/2));wall(1.39,9,.2,10)
  }else if(id===28||id===29){
   const sign=id===28?1:-1
   p={x:-sign*.46,z:6,t:0}
@@ -128,13 +186,13 @@ export function course(id,endWall=false,side=1){
   path=[[-1.5,-4*a],[0,-b],[1.5,-4*a],[0,-1.75]]
   items.push(obj('car',3.25,-1.05),obj('car',3.25,11.6),obj('curb',4.85,4,0,.26,24))
  }else if(id===11){
-  p={x:2,z:9,t:0}
-  path=[[0,-3],[-1.5,-5*pi/3],[1.5,2*pi/3],[-1.5,-5*pi/3],[0,-4]]
-  for(const x of [-4.85,4.85])wall(x,4,.3,24)
+  p={x:2.1,z:10,t:0}
+  path=[[0,-3],...[-58,22,-20,22,-58].map(deg=>[Math.sign(deg)*1.5,deg*pi/45]),[0,-4]]
+  for(const x of [-3.5,3.5])wall(x,4,.3,24)
  }else if(id===10){
   p={x:-4,z:10,t:0};path=[[0,-4],[1.5,-2*pi],[0,-5]]
-  wall(-6.6,7,.24,17);wall(3,-.65,19,.25)
-  wall(-1.5,10,.25,11);wall(6.25,4.5,15.75,.25)
+  wall(-5.35,7,.24,17);wall(3,-.26,16.46,.24)
+  wall(-1.98,10,.24,12);wall(6.07,4,15.86,.24)
  }else if(id===9||id===7){
   p=id===9?{x:0,z:5.65,t:0}:{x:6,z:.55,t:pi/2}
   path=id===9?[[0,-1.1],[1.5,-2*pi],[0,-3]]:[[0,-2],[1.5,-2*pi],[0,-1.1]]
@@ -147,20 +205,29 @@ export function course(id,endWall=false,side=1){
   for(const [wheel,d] of [...path].reverse())p=advance(p,-d,wheel)
   // Adjacent bays share an aisle edge and a perpendicular spacing of one bay width.
   for(const j of [-1,1]){
-   const x=j*3.1/Math.sin(angle)
-   items.push(obj('bay',x,4,heading),obj('car',x,4,heading))
+   const spacing=id===6?2.52:2.78,x=j*spacing/Math.sin(angle)
+   items.push(obj('bay',x,4,heading,spacing,5.3),obj('car',x,4,heading))
   }
-  for(const z of [-4.2,7])items.push(obj('curb',0,z,0,26,.22))
+  for(const z of [id===6?-2.5:-1.7,6.8])items.push(obj('curb',0,z,0,26,.22))
  }else throw new RangeError('Unknown course '+id)
  if(endWall)wall(0,-2,20,.25)
  items.push(center(p))
  for(const [wheel,d] of path)p=advance(p,d,wheel)
  const end=center(p)
  items.push({...obj('bay',end.x,end.z,end.t),target:true})
+ if([10,11,22,24,39,40,42].includes(id))items.at(-1).w=2.3
+ if(id===39)items.at(-1).w=2.04
+ if(id===41){items.at(-1).w=2.4;items.at(-1).h=6}
  if(id===31){items.at(-1).w=2.8;items.at(-1).h=7}
  if([14,23,33,34,35,38].includes(id))items.at(-1).w=2.6
+ if([5,6,12,25,33,35].includes(id)){items.at(-1).w=2.4;items.at(-1).h=5.3}
  if(id===23){items.at(-1).x=-.25;items.at(-1).side=.25}
  if(id===25)items.at(-1).unmarked=true
+ if(id===0||id===1){items.at(-1).w=2.4;items.at(-1).h=6.6}
+ if(side<0&&([0,1,5].includes(id)||alleyLessons.includes(id))){
+  for(const o of items){o.x=-o.x;o.t=-o.t}
+  path=path.map(([w,d])=>[-w,d])
+ }
  return {items,path:path.map(([wheel,d])=>({wheel,len:Math.abs(d),dir:Math.sign(d)}))}
 }
 // Follow a known route only while the remaining path is still safe from this pose.

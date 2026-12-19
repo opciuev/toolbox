@@ -2,7 +2,7 @@ import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
-import {lessons,course,remaining} from './courses'
+import {lessons,course,remaining,sideText,alleyLessons} from './courses'
 import {homeScreen} from './home'
 import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
@@ -77,7 +77,7 @@ function start(){
  release();stopped='';turn=0;setGear(training?.path[0].dir??1,true);history=[];speed=0
  $('learn').classList.toggle('active',!!drill)
  $('edit').classList.toggle('active',!!custom&&!drill&&!training)
- $('driveTitle').textContent=lessonId!==null?lessons[lessonId][1]:drill?'热身训练':custom?'自由练习场':par?'侧方停车':'倒车入库'
+ $('driveTitle').textContent=lessonId!==null?sideText(lessons[lessonId][1],lessonId,s):drill?'热身训练':custom?'自由练习场':par?'侧方停车':'倒车入库'
  $('sessionTitle').hidden=true
  $('edit').hidden=lessonId!==null||!!drill
  if(drill)turn=drill.start
@@ -233,7 +233,7 @@ function info(){
   const degrees=Math.round(abs(offset(pose,goal).t)*180/pi)
   tip='与车位方向相差 '+degrees+'°。'+tip
  }
- if((demo||teach)&&!mirrorOnly&&!stopped&&[14,23,25,33,34,35,36,37,38].includes(lessonId)){
+ if((demo||teach)&&!mirrorOnly&&!stopped&&(alleyLessons.includes(lessonId)||[5,14,23,24,25,33,34,35,36,37,38].includes(lessonId))){
   const near=measure(pose,blocks)[0]
   if(near&&near.gap<1)tip+=near.direction+names[near.kind]+'约 '+Math.round(near.gap*100)+' 厘米。'
  }
@@ -245,7 +245,7 @@ function info(){
   tip=dir(side)+'边线 · 车头 '+diff(-2.2)+' / 车尾 '+diff(2.2)+' 厘米。'+tip
  }
  if([13,16].includes(lessonId)&&teach&&!stopped&&route?.[0]?.wheel)tip='点「弯道左打」可设参考角度。'+tip
- if(par&&mode===4&&!custom&&teach&&!stopped){
+ if(par&&mode===4&&(!custom||lessonId===0)&&teach&&!stopped){
   const gap=2.1+s*pose.x-1.1*s*sin(pose.t)-.9*abs(cos(pose.t))-2.2*abs(sin(pose.t))
   if(gap<.68)tip=dir(-s)+'前角靠近花坛，横向余量约 '+Math.round(gap*100)+' 厘米。'+tip
  }
@@ -954,7 +954,7 @@ function finishRun(){
   }catch{}
  }
  const metrics=analyse(frames,items,goal,findRoute,drill?.task?drill:null)
- const name=lessonId!==null?lessons[lessonId][1].replace(/[左右]/g,v=>s<0&&lessonId<=5?(v==='左'?'右':'左'):v):drill?'专项练习':custom?'自由练习':scenes[+par][mode]
+ const name=lessonId!==null?sideText(lessons[lessonId][1],lessonId,s):drill?'专项练习':custom?'自由练习':scenes[+par][mode]
  detail+=' '+metrics.extra+' '+answer+(previous.length?' 砖红色为上次轨迹。':'')
  if(goal&&!drill?.task&&Math.abs(offset(pose,goal).t)<.35&&Math.abs(offset(pose,goal).z)<2.6){
   const e=offset(pose,goal)
@@ -1151,9 +1151,9 @@ function launch(id,side,watch=false){
  lessonId=id
  if([14,15,20,24,30,34,35,38].includes(id))environment='garage'
  if(id===13||id===16||id===21)environment=({13:'ramp',16:'roof',21:'hill'})[id]
- if([8,26,31,36].includes(id))environment="street"
+ if([8,26,31,36,39,41].includes(id))environment="street"
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
- if(id>=6){training=course(id,false,side);custom=training.items}
+ if(id>=5||id===0||id===1){training=course(id,false,side);custom=training.items}
  start()
  if(watch)demonstrate()
 }

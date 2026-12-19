@@ -1,7 +1,39 @@
 import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
-import {lessons,course} from './courses'
+import {lessons,course,sideText,reversible,alleyLessons} from './courses'
 import {obj,drawObject,ordered} from './lot'
 const $=id=>document.getElementById(id)
+// Show the clear opening on the course card. Labels stay upright on rotated maps.
+function dimension(c,id,side){
+ const spans={
+  10:[-5.23,6.1,-2.1,6.1],11:[-3.35,4.9,3.35,4.9],
+  22:[-2.42,6.7,.37,6.7],42:[-.37,-5,2.42,-5],
+  39:[1.32,7.3,3.56,7.3],40:[-1.3,2.4,1.3,2.4],41:[-1.75,2,-1.75,8]
+ }
+ if(!spans[id])return
+ const [x,z,u,v]=spans[id],m=c.getTransform()
+ const a=m.transformPoint({x:x*side,y:z}),b=m.transformPoint({x:u*side,y:v})
+ const vertical=Math.abs(a.y-b.y)>Math.abs(a.x-b.x)
+ const label=Number(Math.hypot(u-x,v-z).toFixed(2))+' m'
+ c.save();c.resetTransform()
+ c.strokeStyle='#ffcf76';c.lineWidth=4
+ c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y)
+ for(const p of [a,b]){
+  const dx=vertical?11:0,dy=vertical?0:11
+  c.moveTo(p.x-dx,p.y-dy);c.lineTo(p.x+dx,p.y+dy)
+ }
+ const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2
+ let tx=cx,ty=cy
+ if(vertical){
+  ty=cy+Math.sign(cy-310)*(Math.abs(a.y-b.y)/2+52)
+  if(ty<165&&cx>720)tx=cx-168
+ }
+ else if(id!==11&&id!==41){tx=cx+side*(Math.abs(a.x-b.x)/2+104)}
+ c.moveTo(cx,cy);c.lineTo(tx,ty);c.stroke()
+ c.font='bold 36px system-ui';c.textAlign='center';c.textBaseline='middle'
+ const w=c.measureText(label).width+34
+ c.fillStyle='#162130';c.beginPath();c.roundRect(tx-w/2,ty-29,w,58,13);c.fill()
+ c.fillStyle='#ffcf76';c.fillText(label,tx,ty);c.restore()
+}
 function diagram(canvas,id,side){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
  c.save()
@@ -10,23 +42,27 @@ function diagram(canvas,id,side){
  for(let i=0;i<w;i+=28)for(let j=0;j<h;j+=28)c.fillRect(i,j,2,2)
  let objects=[]
  c.translate(w/2,h/2)
- if(id<5&&id>=0){
+ if(id<5&&id>=2){
   c.scale(57,57);c.rotate(-Math.PI/2);c.translate(-1.36*side,-5)
   objects.push({...obj('bay',3.25*side,5.5,0,2.8,7),target:true},obj('curb',4.85*side,4,0,.25,24),obj('ego',0,-1))
-  if([0,1,2].includes(id))objects.push({...obj('car',3.25*side,-1.05),color:0xd9e1ea})
-  if([0,1,4].includes(id))objects.push(obj('car',3.25*side,11.6))
-  if(id===0)objects.push(obj('bed',-2.65*side,4,0,1.1,24))
- }else if(id===5||id===-1){
+  if(id===2)objects.push({...obj('car',3.25*side,-1.05),color:0xd9e1ea})
+  if(id===4)objects.push(obj('car',3.25*side,11.6))
+ }else if(id===-1){
   c.scale(46,46);c.translate(0,-2.5)
-  for(let i=-3;i<=3;i++)objects.push({...obj('bay',i*3.1,4.55),target:i===0&&id===5})
+  for(let i=-3;i<=3;i++)objects.push({...obj('bay',i*3.1,4.55),target:false})
   objects.push(obj('ego',5*side,-.6,-side*Math.PI/2),obj('car',-3.1,4.7),obj('car',3.1,4.9))
   if(id===-1)objects.push(obj('bed',-8,0,Math.PI/2),obj('pillar',-5,1),obj('cone',-1,0))
  }else{
   objects=course(id,false,side).items
   const focus=objects.filter(o=>['ego','bay','car'].includes(o.kind))
   const xs=focus.map(o=>o.x),zs=focus.map(o=>o.z)
-  const scale=(id===13||id===16)?24:Math.min(w/(Math.max(...xs)-Math.min(...xs)+8),h/(Math.max(...zs)-Math.min(...zs)+6))
-  c.scale(scale,scale);if(id===13||id===16)c.translate(0,-4);else c.translate(-(Math.max(...xs)+Math.min(...xs))/2,-(Math.max(...zs)+Math.min(...zs))/2)
+  const across=[22,39,41,42].includes(id)
+  const spanX=Math.max(...xs)-Math.min(...xs),spanZ=Math.max(...zs)-Math.min(...zs)
+  const scale=(id===13||id===16)?24:across?Math.min(w/(spanZ+7),h/(spanX+9)):Math.min(w/(spanX+8),h/(spanZ+(id===10||id===11?10:6)))
+  if(across)c.rotate(Math.PI/2)
+  c.scale(scale,scale)
+  if(id===13||id===16)c.translate(0,-4)
+  else c.translate(-(Math.max(...xs)+Math.min(...xs))/2,-(Math.max(...zs)+Math.min(...zs))/2+(id===10||id===11?1:0))
  }
  for(const o of ordered(objects)){
   if(!o.unmarked)drawObject(c,o,46)
@@ -35,6 +71,7 @@ function diagram(canvas,id,side){
    for(let j=-o.h/2+.5;j<o.h/2;j+=.85){c.beginPath();c.arc(o.x,o.z+j,.38,0,7);c.fill()}
   }
  }
+ dimension(c,id,side)
  c.restore()
 }
 export function homeScreen(launch,pause,free,archive,resetDemo){
@@ -44,12 +81,12 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  function pick(id){
   current=id
   const [,name,description,difficulty]=lessons[id]
-  const mirror=(t,i)=>side===1||(i>6&&i!==12)?t:t.replace(/[左右]/g,v=>v==='左'?'右':'左')
+  const mirror=(t,i)=>sideText(t,i,side)
   $('courseTitle').textContent=mirror(name,id)
   $('focus').textContent=mirror(description,id)
   $('difficulty').textContent=difficulty
-  $('mirrorLot').hidden=id>6&&id!==12
-  $('mirrorLot').textContent=mirror('右侧入位 ⇄',id)
+  $('mirrorLot').hidden=!reversible(id)
+  $('mirrorLot').textContent=alleyLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
   $('breadcrumb').textContent=groups[group][0]+'　/　第 '+(groups[group][2].indexOf(id)+1)+' 课'
   const completed=passed()
   $('overall').textContent='主线 '+sequence.filter(k=>completed.has(k)).length+' / '+sequence.length
