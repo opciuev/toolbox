@@ -372,3 +372,21 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
  #camera[aria-expanded=true],.immersive #camera[aria-expanded=true]{top:20%;width:42%;height:14%}
  main:has(#camera[aria-expanded=true]) #viewMode{left:2%;width:24%}
 }
+#coach #askCoach{float:right;margin:0 0 3px 6px;background:#174641;border:1px solid #63ebaf66;color:#a0ffdf;font-size:13px;padding:4px 9px;white-space:nowrap}
+#chat[open]{display:flex;flex-direction:column;gap:10px;width:min(94vw,510px);max-width:94vw;height:min(72dvh,540px);max-height:94dvh;padding:16px;border-radius:18px;background:#142234}
+#chat button{font-size:13px;padding:8px 10px;white-space:nowrap;min-height:34px}
+#chat .chatHead,#quickQuestions,#askForm{display:flex;align-items:center;gap:6px}
+#chatTitle{margin-right:auto;font-size:16px}
+#chat #chatKey,#chat #chatClear{color:#b7cadb;background:none;padding:4px}
+#chatScene{color:#8aeace;font-size:13px}
+#chatLog{flex:1;min-height:50px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain;border-block:1px solid #ffffff18;padding:5px 0}
+#chatLog:empty:before{content:'画面已暂停。可以问刚才的操作、看镜时机或车身位置。';display:block;font-size:14px;color:#b4c4d8;padding:14px 4px}
+#chatLog p{width:fit-content;max-width:92%;padding:9px 12px;margin:7px 0;line-height:1.55;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text;border-radius:13px 13px 13px 3px;background:#26394e}
+#chatLog .mine{margin-left:auto;background:#15534e;border-radius:13px 13px 3px 13px}
+#quickQuestions{overflow-x:auto;touch-action:pan-x;flex-shrink:0}
+#chat #quickQuestions button{background:#1c3047;color:#c2ddf4;touch-action:pan-x;font-size:12px}
+#chat #question{flex:1;min-width:0;font-size:16px;padding:10px;border-radius:10px;background:#0c1726;color:white;border:1px solid #48647f;user-select:text;-webkit-user-select:text;touch-action:auto}
+#chat #sendQuestion{background:#88e9c9;color:#092f30;padding:10px 15px;font-size:15px}
+#chatPrivacy{color:#b0c0d5;font-size:12px;line-height:1.4}
+@media(max-height:560px){#chat[open]{height:95dvh;gap:4px;padding:8px 12px}#chatLog p{margin:3px 0;padding:6px 9px}#chatPrivacy{font-size:11px}}
+@media(max-width:390px){#chat[open]{padding:10px}#chatTitle{font-size:14px}#chat .chatHead{gap:3px}}

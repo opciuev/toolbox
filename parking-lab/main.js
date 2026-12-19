@@ -1,3 +1,4 @@
+import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
@@ -121,6 +122,7 @@ function choose(x,z){
 }
 function snapshot(){return {pose:{...pose},turn,gear,time:clock,stopped}}
 function mount(){
+ chat.reset()
  items=ordered(items);blocks=items.filter(solid)
  goal=goalFor(items)
  submitted=false;clock=0;frames=[snapshot()];previous=[];history=[]
@@ -403,7 +405,7 @@ $('map').onclick=e=>{
   if(blocks.some(o=>overlaps(o,{...pt,w:1.8,h:4.4,t:bay.t})))return
   for(const o of items)if(o.kind==='bay')o.target=o===bay
   for(const o of custom)if(o.kind==='bay')o.target=o.x===bay.x&&o.z===bay.z
-  goal=goalFor(items);route=null;expected=null;layout(items,environment,s);invalidateAI();lastView='';dirty=true;return
+  chat.reset();goal=goalFor(items);route=null;expected=null;layout(items,environment,s);invalidateAI();lastView='';dirty=true;return
  }
  if(par&&abs(x-3.25*s)<1.6&&z>=2&&z<=9)choose(3.25*s,Math.max(4.55,Math.min(6.45,z)))
  else if(!par&&z>=2&&z<=7.1){const slot=slots.find(a=>abs(a-x)<=1.55);if(slot!==undefined)choose(slot,4.55)}
@@ -436,7 +438,7 @@ let last=0
 function loop(now){
  const dt=Math.min(.08,(now-last)/1000);last=now
  if(!$('home').hidden||!pose){requestAnimationFrame(loop);return}
- if(demo){if(demo.playing)showFrame(demo.time+dt*demo.rate)}
+ if(demo){if(demo.playing&&!$('chat').open)showFrame(demo.time+dt*demo.rate)}
  else if(!document.querySelector('dialog[open]')){
   update(dt)
   const f=frames.at(-1)
@@ -529,6 +531,24 @@ $('undo').onclick=()=>{if(!demo&&history.length)undo()}
 const settings=$('settings')
 let apiKey='',enabled=false,lastCall=-Infinity,calls=0
 let request=null,aiTimer,station='',readyAt=0,explained=false
+function chatSnapshot(){
+ const current=[$('driveTitle').textContent,demo?'示范暂停':'练习暂停',gear===1?'R 倒挡':'D 前进',position(turn)].join(' · ')
+ const data={当前:current,本地提示:$('action').textContent,观察要点:$('hint').textContent,视角:flat?'俯视':outside?'车外':'驾驶位',倒车影像:rear}
+ if(mirrorOnly)return {...data,盲练:true}
+ if(goal){
+  const e=offset(pose,goal)
+  data.相对目标={向右偏厘米:Math.round(e.x*100),向后偏厘米:Math.round(e.z*100),车头向左偏度:Math.round(e.t*180/pi)}
+ }
+ data.最近障碍物厘米=measure(pose,blocks).slice(0,4).map(o=>[o.direction,names[o.kind],Math.round(o.gap*100)])
+ if(!demo)data.最近操作=frames.filter(f=>f.kind).slice(-6).map(f=>({
+  秒:+f.time.toFixed(1),动作:f.kind,挡位:(f.kind==='换挡'?f.to:f.gear)===1?'倒':'前',方向盘:position(f.kind==='转向'?f.to:f.turn)
+ }))
+ return data
+}
+const chat=createChat({
+ getKey:()=>apiKey,settings:()=>$('ai').click(),snapshot:chatSnapshot,
+ pause:()=>{release();speed=0;invalidateAI();dirty=true}
+})
 function invalidateAI(){
  clearTimeout(aiTimer)
  request?.abort();request=null
@@ -550,6 +570,7 @@ function aiStatus(){
  $('saveKey').textContent=apiKey?'更换密钥':'保存密钥'
 }
 function stopAI(){
+ chat.stop()
  judging?.abort()
  enabled=false;invalidateAI();aiStatus();dirty=true
 }

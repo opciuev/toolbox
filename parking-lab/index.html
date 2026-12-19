@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>泊车练习场</title>
-<link rel="stylesheet" href="style.css?v=angled20"><link rel="stylesheet" href="training.css?v=angled20">
+<link rel="stylesheet" href="style.css?v=chat21"><link rel="stylesheet" href="training.css?v=chat21">
 <body>
 <div id="driving" hidden>
 <header id="driveHeader">
@@ -47,17 +47,25 @@
 <div id="drive"><div id="speed"></div><div id="gears"><button id="reverse">R 倒挡</button><button id="forward">D 前进</button></div>
 <button id="go">按住倒车 <kbd>↓</kbd></button><div id="note">松开即刹车</div></div>
 </footer>
-<section id="coach"><div><span id="step"></span></div><h2 id="action"></h2><p id="hint"></p><p id="comment"></p></section></main></div>
+<section id="coach"><button id="askCoach" aria-haspopup="dialog">问 AI</button><div><span id="step"></span></div><h2 id="action"></h2><p id="hint"></p><p id="comment"></p></section></main></div>
 <dialog><h2>怎么练倒车</h2>
 <p id="turnLegend"><b>绿 · 回正</b>　<b>青 · 不到0.5 圈</b>　<b>蓝 · 0.5 圈起</b>　<b>黄 · 1 圈起</b>　<b>橙红 · 1.5 圈打死</b></p>
 <p>亮弧从正上方沿转动方向延伸到盘上的彩色标记。满 1 圈时整圈变黄，超过 1 圈后从正上方重新起算。紫色提示表示一次要转2 圈或更多，比如从左0.5 圈到右打死。</p><p>倒车时，想让车尾向右走，方向盘就往右打。车头会向左摆。向左倒时反过来。</p><p>抓住外圈绕着盘心转，手转多少，方向盘就转多少。也可以按住盘心左右拖动。松手后可以换个位置接着转。按空格回正。点「车外视角」可绕车观察，再点「回驾驶位」返回。左右拖动主画面可从驾驶位转头看两侧和车后，松手保持视角，点「回正视线」看前方。俯视图里两条短黄线表示前轮朝向。</p><p>按住 ↓ 倒车，↑ 前进，松开停车。转向和停车都由你控制。实时提示只提供建议，碰撞时会刹停。点撤回可退到上次起步前。</p><p>放大俯视图可试不同方向和距离，颜色标出内后轮与外前角。停车后点左上图选目标。倒库可选中央及左右相邻的空位，侧方可点选框内前后位置。白色虚线框表示目标车身位置。</p><p>倒车线预测车尾两角沿当前方向倒车的轨迹。红、黄、绿横线分别对应后轴倒退约 0.5、1.5、3 米。颜色代表行驶距离，不检测障碍。挂 R 挡自动打开倒车影像，切到 D 挡自动关闭。点画面可关闭，点「倒车影像」可重新打开。盲练时不会自动打开。全屏也能使用。点「复盘」检查停车位置并回放。</p><p>本模拟车从回正到打死是1.5 圈，从左打死到右打死是3 圈。盘心显示当前位置，提示告诉你还要转多少。同一侧箭头点两下转0.5 圈，点四下转1 圈。实车转向比、镜面和停车点各异，请在安全场地由教练指导练习。</p><button id="ok">开始练习</button></dialog>
+<dialog id="chat" aria-labelledby="chatTitle">
+<div class="chatHead"><b id="chatTitle">问 AI 教练</b><button id="chatKey">配置密钥</button><button id="chatClear">清空</button><button id="chatBack" autofocus>返回练习</button></div>
+<div id="chatScene"></div>
+<div id="chatLog" role="log" aria-label="本轮对话"></div>
+<div id="quickQuestions"><button>现在该看哪里？</button><button>为什么这样打？</button><button>刚才错在哪？</button></div>
+<form id="askForm"><input id="question" aria-label="向教练提问" maxlength="600" autocomplete="off" placeholder="输入问题，也可以接着追问…" enterkeyhint="send"><button id="sendQuestion" type="submit">发送</button></form>
+<div id="chatPrivacy"></div>
+</dialog>
 <dialog id="settings" aria-labelledby="aiTitle">
 <h2 id="aiTitle">AI 讲解 · DeepSeek</h2>
 <p id="notice" role="status"></p>
 <label for="keyInput">API 密钥</label>
 <input type="password" id="keyInput" placeholder="输入新密钥" autocomplete="off" spellcheck="false" autocapitalize="none">
 <div class="tools"><button id="saveKey">保存密钥</button><button id="clearKey">清除密钥</button></div>
-<p>仅保存密钥即可在复盘时手动请求 AI 评分。密钥只在本页内存中，刷新即清除。浏览器直连 DeepSeek，调用可能收费。</p>
+<p>保存密钥后即可点「问 AI」提问，或在复盘时请求评分。密钥只在本页内存中，刷新即清除。浏览器直连 DeepSeek，调用可能收费。</p>
 <p>开启停车讲解后，选定目标并停稳 0.7 秒才发送位置、目标、附近障碍距离和本地提示。起步、换挡或转向立即取消，超过 5 秒丢弃。每轮最多 20 次，间隔至少 6 秒。</p>
 <div class="tools"><button id="enable">开启停车讲解</button><button id="disable">关闭讲解</button><button id="cancel" autofocus>返回</button></div>
 </dialog>
@@ -152,4 +160,4 @@
 </section>
 <section id="sandbox" hidden><div class="feature"><div class="art"><canvas id="freeArt" width="1100" height="490"></canvas></div><div class="caption"><h1>自己的停车场</h1><p>从空地开始，摆放车辆、墙体、立柱和花坛。可以自由驾驶，也可以选定车位后练习停车。已保存的布局在编辑器「我的场地」中。</p><select id="environment" aria-label="选择环境"><option value="lot">室外空地</option><option value="garage">地下车库</option><option value="street">路边街景</option></select><div class="quick"><button id="bay">倒车入库</button><button id="parallel">侧方停车</button></div><button class="start" id="createLot">布置场地 <span>→</span></button><button id="driveFree">直接自由驾驶</button></div></div></section>
 </div></section>
-<script src="game.js?v=angled20"></script></body></html>
+<script src="game.js?v=chat21"></script></body></html>

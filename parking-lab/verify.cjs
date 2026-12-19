@@ -7,7 +7,7 @@ const physics='const {'+Object.keys(imports).join(',')+'}=imports;'
 const code=fs.readFileSync('main.js','utf8')
 const dummy={classList:{add(){},remove(){},toggle(){}},querySelector(){return {}}}
 new Function('imports','document','layout','assert','invalidateAI','faceFront',physics+code.slice(code.indexOf('const $'),code.indexOf('function info'))+`
-const mirrorOnly=false,flat=false
+const mirrorOnly=false,flat=false,chat={reset(){}}
 function setRear(open){rear=open}
 
 let count=0
