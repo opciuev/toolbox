@@ -18,13 +18,26 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
  await page.goto(process.env.PARKING_URL||'file://'+process.cwd()+'/index.html')
  const tap=id=>page.tap('#'+id)
  const snap=async name=>{await page.waitForTimeout(350);await page.screenshot({path:'/tmp/park-'+name+'.png'})}
- assert.match(await page.innerText('#courseTitle'),/窄巷/)
+ assert.match(await page.innerText('#courseTitle'),/夹位倒库/)
+ for(const id of [43,45,47]){
+  await page.tap('#choices [data-id="'+id+'"]')
+  for(const k of [id,id+1]){
+   assert.equal(await page.getAttribute('#choices .selected','data-id'),String(k))
+   assert.equal(await page.isVisible('#mirrorLot'),id!==47)
+   await tap('watch');await tap('pauseShow');await tap('nextStep')
+   assert.match(await page.innerText('#progress'),/^2 /)
+   await tap('own')
+   assert.doesNotMatch(await page.innerText('#action'),/未找到|碰到/)
+   await tap('homeBtn');await tap('pairLesson')
+  }
+ }
  const link=new URL(page.url())
  link.searchParams.set('lesson','35')
  await page.goto(link.href)
  assert.match(await page.innerText('#courseTitle'),/分两把入库/)
  await tap('path')
- assert.match(await page.innerText('#overall'),/主线 0 \/ 26/)
+ assert.match(await page.innerText('#overall'),/主线 0 \/ 32/)
+ await page.getByRole('button',{name:'窄巷实战',exact:true}).tap()
  for(const id of [10,22,42,39,40,11,41]){
   await page.tap('#choices [data-id="'+id+'"]')
   await tap('mirrorLot')

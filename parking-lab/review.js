@@ -1,6 +1,6 @@
 import {cornerFacts,cornerGuide,cornerStatus,routeFacts} from './coaching'
 import {center,edges,world,local,goalFor,solid,names} from './lot'
-import {inside,offset} from './planner'
+import {inside,offset,fitsBox} from './planner'
 const abs=Math.abs,cm=v=>Math.round(v*100),gear=g=>g>0?'倒车':'前进'
 import {amount,position as wheel,instruction} from './steering'
 function clearance(car,object){
@@ -17,7 +17,7 @@ export function analyse(frames,items,goal,routeAt,task){
  for(let i=1;i<frames.length;i++)travel+=Math.hypot(frames[i].pose.x-frames[i-1].pose.x,frames[i].pose.z-frames[i-1].pose.z)
  if(goal&&!task){
   const e=offset(last.pose,goal),angle=abs(e.t)*180/Math.PI
-  const within=Math.min(...edges(me,goal.box))>=0
+  const within=fitsBox(me,goal.box)
   const marks=[['无碰撞',last.stopped?0:25,25],['入位',within?30:0,30],['位置',Math.max(0,20-Math.round(30*abs(e.x)+16*abs(e.z))),20],['朝向',Math.max(0,15-Math.round(angle*1.5)),15],['回正',Math.max(0,10-Math.round(10*abs(last.turn))),10]]
   score=travel<.02&&!within?0:marks.reduce((v,m)=>v+m[1],0)
   summary=travel<.02&&!within?'未行驶 · 0 分':marks.map(([k,v,m])=>k+' '+v+'/'+m).join('　')

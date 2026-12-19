@@ -1,8 +1,10 @@
+import {tightParking,tightLessons} from './tight-parking'
 import {obj,center,axle} from './lot'
 import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const alleyLessons=[10,22,42,39,40,11,41]
-export const reversible=id=>id<=6||id===12||alleyLessons.includes(id)
+export const flipTight=id=>tightLessons.includes(id)&&id<=46
+export const reversible=id=>id<=6||id===12||flipTight(id)||alleyLessons.includes(id)
 export const sideText=(text,id,side)=>side<0&&reversible(id)?text.replace(/[左右]/g,v=>v==='左'?'右':'左'):text
 export const lessons=[
  ['侧方位','左侧花坛 · 窄路','右侧前后夹车。车尾切入时看左前角与花坛，反打时看右前角和前车。','窄路'],
@@ -47,12 +49,20 @@ export const lessons=[
  ['窄巷','窄路遇车 · 倒进让车口','前方有车，直退仍会挡道。向右后方退进凹位，别让左前角扫墙。停稳后检查车头是否还伸在通道里。对向车静止。','挑战'],
  ['窄巷','4.65 米巷 · 倒进院门','院门净宽 2.6 米。对墙挡住车头，门柱限制车尾。找出能换向的位置，分几次把车身摆正再退入院内。','高难'],
  ['侧方位','6 米短位 · 对面有墙','车长 4.4 米，前后总共只多 1.6 米。先看外摆的车头，再看前车后角和路沿。车尾进位后，还要在两车之间挪正。','高难'],
- ['窄巷','走错路 · 原路倒出','没有掉头空间。沿两辆错开停放的车之间倒回入口。看车尾能否绕过车角，也看车头会不会扫墙。','高难']
+ ['窄巷','走错路 · 原路倒出','没有掉头空间。沿两辆错开停放的车之间倒回入口。看车尾能否绕过车角，也看车头会不会扫墙。','高难'],
+ ['窄路停车','4.6 米窄路 · 夹位倒库','对面是墙，两侧邻车只留 2.6 米。车头摆不开时，先把车尾送进库口，再往前拉正。','高难'],
+ ['窄路停车','对面有墙 · 夹位出库','从刚才的夹位开出来。太早转会蹭邻车，太晚转就顶墙。先看车头能走多远，再分次换向。','高难'],
+ ['窄路停车','3.25 米通道 · 短位侧方','前后车只留 5.8 米，外侧是墙。倒车时既要让车头绕过前车，又不能让外侧车角扫墙。','高难'],
+ ['窄路停车','前后被夹 · 侧方挪出','车头车尾各余 70 厘米。先看后车，再小幅前后挪动。车头能绕开前车后，仍要检查外侧墙。','高难'],
+ ['靠墙停车','右墙左柱 · 留出开门位','右边是墙，左侧有柱子和邻车。模拟目标为左侧至少留 55 厘米，右侧至少留 18 厘米。','高难'],
+ ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难']
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
- if(id===0||id===1){
+ if(tightLessons.includes(id)){
+  ({p,path}=tightParking(id,items))
+ }else if(id===0||id===1){
   p={x:0,z:6.6-8*Math.sin(a)-b*Math.cos(a)-1.75,t:0}
   path=[[0,1.75],[1.5,4*a],[0,b],[-1.5,4*a],[0,-.85]]
   items.push(obj('car',3.25,-.88),obj('car',3.25,10.15),obj('curb',4.66,4,0,.26,24))
@@ -216,7 +226,11 @@ export function course(id,endWall=false,side=1){
  const end=center(p)
  items.push({...obj('bay',end.x,end.z,end.t),target:true})
  if([10,11,22,24,39,40,42].includes(id))items.at(-1).w=2.3
+ if(id===43||id===45){items.at(-1).w=2.4;items.at(-1).h=id===43?5.3:5.8}
+ if(id===47)Object.assign(items.at(-1),{x:-.18,side:.18,w:2.6,h:5.3,minSides:[.38,.12]})
+ if([44,46,48].includes(id))items.at(-1).w=2.2
  if(id===39)items.at(-1).w=2.04
+ if(id===45)items.at(-1).parallel=true
  if(id===41){items.at(-1).w=2.4;items.at(-1).h=6}
  if(id===31){items.at(-1).w=2.8;items.at(-1).h=7}
  if([14,23,33,34,35,38].includes(id))items.at(-1).w=2.6
@@ -224,7 +238,7 @@ export function course(id,endWall=false,side=1){
  if(id===23){items.at(-1).x=-.25;items.at(-1).side=.25}
  if(id===25)items.at(-1).unmarked=true
  if(id===0||id===1){items.at(-1).w=2.4;items.at(-1).h=6.6}
- if(side<0&&([0,1,5].includes(id)||alleyLessons.includes(id))){
+ if(side<0&&([0,1,5].includes(id)||flipTight(id)||alleyLessons.includes(id))){
   for(const o of items){o.x=-o.x;o.t=-o.t}
   path=path.map(([w,d])=>[-w,d])
  }

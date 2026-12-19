@@ -55,7 +55,7 @@ export function preset(pose,par,s,cars,cones,walls,slots,target,g){
 export function goalFor(items){
  const o=items.find(o=>o.kind==='bay'&&o.target)
  if(!o)return null
- return {...world(o,o.side||0,o.shift||0),t:o.t,par:o.h>6,box:o}
+ return {...world(o,o.side||0,o.shift||0),t:o.t,par:o.parallel||o.h>6,box:o}
 }
 export function drawObject(c,o,scale,selected=false){
  const {kind,x,z,w,h,t}=o

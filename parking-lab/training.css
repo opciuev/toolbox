@@ -422,3 +422,5 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #report #livePoint{color:var(--mint);margin-bottom:0}
 #chatLog .guideRow{display:flex;gap:10px;margin:5px 0}
 #chatLog .guideRow b{color:#86efd1;flex:0 0 4em}
+#home #pairLesson{float:right;margin:0 0 5px 8px;padding:5px 9px;color:var(--mint);background:#214444;font-size:12px;border-radius:8px}
+#home #lessonCard .caption h1{clear:both}#home #lessonCard .caption:has(#pairLesson:not([hidden])) h1{padding-top:5px}

@@ -163,7 +163,7 @@ for(const id of [14,23,25,33,34,35,36,37,38]){
   assert(f.tip)
  }
 }
-assert.equal(new Set(sequence).size,26)
+assert.equal(new Set(sequence).size,32)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
 {
  const {parseSummary,legacyPoints}=moduleFor('review.js')
@@ -228,4 +228,51 @@ assert.equal(measure({x:0,z:10,t:0},[obj('wall',1.3,4,0,.2,24)])[0].direction,'�
   assert.match(cornerGuide(old,null,'直角转弯 · 90°').look,/刚过.*10厘米/)
  }
  console.log('Driver eye, turn and unwind markers passed in both directions')
+}
+{
+ const {pairedLesson}=moduleFor('tight-parking.js')
+ const {fitsBox}=moduleFor('planner.js')
+ for(const id of [43,45,47])for(const side of id===47?[1]:[1,-1]){
+  const entry=course(id,false,side),exit=course(pairedLesson(id),false,side)
+  assert.equal(pairedLesson(id+1),id)
+  assert.deepEqual(entry.items.filter(solid),exit.items.filter(solid))
+  assert(inside(axle(exit.items.find(o=>o.kind==='ego')),goalFor(entry.items)))
+  for(const {items,path} of [entry,exit]){
+   const start=axle(items.find(o=>o.kind==='ego')),blocks=items.filter(solid)
+   const turns=path.filter((n,i)=>i&&n.dir!==path[i-1].dir)
+   assert(turns.length>=2)
+   const drive=error=>{
+    let p=start,gap=Infinity
+    for(const [i,n] of path.entries()){
+     const len=n.len+(i===0?error:0),steps=Math.ceil(len/.02)
+     for(let j=0;j<steps;j++){
+      p=advance(p,n.dir*len/steps,n.wheel)
+      if(impact(center(p),blocks))return true
+      if(!error)gap=Math.min(gap,measure(p,blocks)[0].gap)
+     }
+    }
+    if(!error){
+     assert(inside(p,goalFor(items)))
+     assert(gap>.15&&gap<.3)
+    }
+    return false
+   }
+   assert(!drive(0))
+   assert(drive(.35))
+   for(const dir of [1,-1])for(let i=0;i<600;i++){
+    const p=advance(start,i*.04*dir,0)
+    if(impact(center(p),blocks))break
+    assert(!inside(p,goalFor(items)))
+   }
+  }
+ }
+ const goal=goalFor(course(47).items)
+ for(const x of [-.24,.16]){
+  const me=obj('ego',x,goal.z)
+  assert(Math.min(...edges(me,goal.box))>0)
+  assert(!fitsBox(me,goal.box))
+  assert(!inside(axle(me),goal))
+ }
+ assert(inside(axle(obj('ego',0,goal.z)),goal))
+ console.log('Paired tight parking, exit routes and driver clearance passed')
 }

@@ -1,3 +1,4 @@
+import {tightLessons,pairedLesson} from './tight-parking'
 import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
 import {lessons,course,sideText,reversible,alleyLessons} from './courses'
 import {obj,drawObject,ordered} from './lot'
@@ -5,6 +6,9 @@ const $=id=>document.getElementById(id)
 // Show the clear opening on the course card. Labels stay upright on rotated maps.
 function dimension(c,id,side){
  const spans={
+  43:[-4.9,-2.3,-4.9,2.3],44:[-4.9,-2.3,-4.9,2.3],
+  45:[-1.65,2.1,-1.65,7.9],46:[-1.65,2.1,-1.65,7.9],
+  47:[-1.58,2.2,1.18,2.2],48:[-1.58,2.2,1.18,2.2],
   10:[-5.23,6.1,-2.1,6.1],11:[-3.35,4.9,3.35,4.9],
   22:[-2.42,6.7,.37,6.7],42:[-.37,-5,2.42,-5],
   39:[1.32,7.3,3.56,7.3],40:[-1.3,2.4,1.3,2.4],41:[-1.75,2,-1.75,8]
@@ -23,11 +27,12 @@ function dimension(c,id,side){
  }
  const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2
  let tx=cx,ty=cy
- if(vertical){
+ if(vertical&&!tightLessons.includes(id)){
   ty=cy+Math.sign(cy-310)*(Math.abs(a.y-b.y)/2+52)
   if(ty<165&&cx>720)tx=cx-168
  }
- else if(id!==11&&id!==41){tx=cx+side*(Math.abs(a.x-b.x)/2+104)}
+ else if(id===47||id===48){tx=Math.max(a.x,b.x)+125}
+ else if(id!==11&&id!==41&&!tightLessons.includes(id)){tx=cx+side*(Math.abs(a.x-b.x)/2+104)}
  c.moveTo(cx,cy);c.lineTo(tx,ty);c.stroke()
  c.font='bold 36px system-ui';c.textAlign='center';c.textBaseline='middle'
  const w=c.measureText(label).width+34
@@ -56,9 +61,9 @@ function diagram(canvas,id,side){
   objects=course(id,false,side).items
   const focus=objects.filter(o=>['ego','bay','car'].includes(o.kind))
   const xs=focus.map(o=>o.x),zs=focus.map(o=>o.z)
-  const across=[22,39,41,42].includes(id)
+  const across=[22,39,41,42,45,46].includes(id)
   const spanX=Math.max(...xs)-Math.min(...xs),spanZ=Math.max(...zs)-Math.min(...zs)
-  const scale=(id===13||id===16)?24:across?Math.min(w/(spanZ+7),h/(spanX+9)):Math.min(w/(spanX+8),h/(spanZ+(id===10||id===11?10:6)))
+  const scale=(id===13||id===16)?24:across?Math.min(w/(spanZ+7),h/(spanX+9)):Math.min(w/(spanX+8),h/(spanZ+(id===10||id===11||tightLessons.includes(id)?10:6)))
   if(across)c.rotate(Math.PI/2)
   c.scale(scale,scale)
   if(id===13||id===16)c.translate(0,-4)
@@ -71,7 +76,7 @@ function diagram(canvas,id,side){
    for(let j=-o.h/2+.5;j<o.h/2;j+=.85){c.beginPath();c.arc(o.x,o.z+j,.38,0,7);c.fill()}
   }
  }
- dimension(c,id,side)
+ dimension(c,id,reversible(id)?side:1)
  c.restore()
 }
 export function homeScreen(launch,pause,free,archive,resetDemo){
@@ -86,7 +91,9 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
   $('focus').textContent=mirror(description,id)
   $('difficulty').textContent=difficulty
   $('mirrorLot').hidden=!reversible(id)
-  $('mirrorLot').textContent=alleyLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
+  $('pairLesson').hidden=!tightLessons.includes(id)
+  $('pairLesson').textContent=id%2?'同场地练出库 →':'同场地练入库 →'
+  $('mirrorLot').textContent=alleyLessons.includes(id)||tightLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
   $('breadcrumb').textContent=groups[group][0]+'　/　第 '+(groups[group][2].indexOf(id)+1)+' 课'
   const completed=passed()
   $('overall').textContent='主线 '+sequence.filter(k=>completed.has(k)).length+' / '+sequence.length
@@ -151,6 +158,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  $('issues').onclick=()=>browse(questions)
  $('places').onclick=()=>browse(places)
  $('nextLesson').onclick=()=>{space('classes');browse(chapters,next());back()}
+ $('pairLesson').onclick=()=>browse(chapters,pairedLesson(current))
  $('mirrorLot').onclick=()=>{side*=-1;pick(current)}
  for(const k of ['classes','free'])$(k).onclick=()=>space(k)
  for(const k of ['watch','begin'])$(k).onclick=()=>{

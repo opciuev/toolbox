@@ -1,3 +1,4 @@
+import {tightLessons} from './tight-parking'
 import {cornerGuide,cornerFacts,cornerStatus,drawLandmark,routeFacts} from './coaching'
 import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
@@ -8,7 +9,7 @@ import {homeScreen} from './home'
 import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
 import {names,obj,preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
-import {advance,offset,inside,plan} from './planner'
+import {advance,offset,inside,plan,fitsBox} from './planner'
 import {createScene} from './scene'
 let scene,flat=false
 function fallback(){
@@ -230,13 +231,18 @@ function advice(){
  if(speed&&n.len<.36&&next)return ['准备松开 · '+delta+' 米',next.dir!==gear?'停车后换挡调整。':'停车后'+instruction(n.wheel,next.wheel)+'。']
  return [(n.dir!==gear?'换挡':'')+op+'约 '+delta+' 米',next?'到点松开，再'+(n.dir!==next.dir?'换挡，':'')+instruction(n.wheel,next.wheel)+'。':'接近目标时松开，自己控制停车点。']
 }
+function wallGaps(p){
+ const [left,right]=edges(center(p),goal.box)
+ // The neighbour and wall sit 17 cm and 6 cm outside the painted lines.
+ return '左侧邻车 '+Math.round((left+.17)*100)+' 厘米 · 右墙 '+Math.round((right+.06)*100)+' 厘米'
+}
 function info(){
  let [msg,tip]=demo?[demo.frame.title,demo.frame.tip]:advice()
  if((demo||teach)&&[6,12].includes(lessonId)&&!stopped){
   const degrees=Math.round(abs(offset(pose,goal).t)*180/pi)
   tip='与车位方向相差 '+degrees+'°。'+tip
  }
- if((demo||teach)&&!mirrorOnly&&!stopped&&(alleyLessons.includes(lessonId)||[5,14,23,24,25,33,34,35,36,37,38].includes(lessonId))){
+ if((demo||teach)&&!mirrorOnly&&!stopped&&(alleyLessons.includes(lessonId)||tightLessons.includes(lessonId)||[5,14,23,24,25,33,34,35,36,37,38].includes(lessonId))){
   const near=measure(pose,blocks)[0]
   if(near&&near.gap<1)tip+=near.direction+names[near.kind]+'约 '+Math.round(near.gap*100)+' 厘米。'
  }
@@ -252,6 +258,7 @@ function info(){
   const gap=2.1+s*pose.x-1.1*s*sin(pose.t)-.9*abs(cos(pose.t))-2.2*abs(sin(pose.t))
   if(gap<.68)tip=dir(-s)+'前角靠近花坛，横向余量约 '+Math.round(gap*100)+' 厘米。'+tip
  }
+ if(goal?.box?.minSides&&(teach||demo)&&!mirrorOnly&&!stopped&&abs(offset(pose,goal).z)<1.4)tip=wallGaps(pose)
  if(corner&&(teach||demo)&&!mirrorOnly&&!stopped){
   const state=cornerStatus(corner,pose)
   if(demo)tip=[corner.setup+'。'+corner.look+'时停。',corner.action+'。'+corner.until+'。','看两边墙，保持平行直行。'][demo.frame.index]||tip
@@ -1009,6 +1016,10 @@ function finishRun(){
   else if(Math.abs(e.x)>.26)detail+=' 车身已平行，整体偏'+dir(e.x)+'。可练向'+dir(-e.x)+'平移。'
   else if(Math.abs(turn)>.03)detail+=' 车身方向已对齐，方向盘还需回正。'
  }
+ if(goal?.box?.minSides&&!stopped&&Math.min(...edges(me,goal.box))>=0){
+  detail+=' '+wallGaps(pose)+'。'
+  if(!fitsBox(me,goal.box))result=edges(me,goal.box)[0]<goal.box.minSides[0]?'驾驶侧空间不足':'太靠近右墙'
+ }
  if(lessonId===23&&Math.abs(offset(pose,goal).z)<1){
   const neighbor=items.find(o=>o.kind==='car'&&o.x<0)
   detail+=' 驾驶侧邻车最近间隙 '+Math.round(measure(pose,[neighbor])[0].gap*100)+' 厘米。'
@@ -1196,9 +1207,9 @@ function launch(id,side,watch=false){
  environment=par?'street':'lot'
  $('scenario').replaceChildren(...scenes[+par].map((name,i)=>new Option(name,i)))
  lessonId=id
- if([14,15,20,24,30,34,35,38].includes(id))environment='garage'
+ if([14,15,20,24,30,34,35,38,47,48].includes(id))environment='garage'
  if(id===13||id===16||id===21)environment=({13:'ramp',16:'roof',21:'hill'})[id]
- if([8,26,31,36,39,41].includes(id))environment="street"
+ if([8,26,31,36,39,41,45,46].includes(id))environment="street"
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
  if(id>=5||id===0||id===1){training=course(id,false,side);custom=training.items}
  start()

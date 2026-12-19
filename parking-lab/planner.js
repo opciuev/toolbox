@@ -8,9 +8,13 @@ export function offset(p,g){
  const a=p.t-(g.t||0)
  return {...local(center(p),{...g,t:g.t||0}),t:Math.atan2(Math.sin(a),Math.cos(a))}
 }
+export function fitsBox(car,box){
+ const gaps=edges(car,box)
+ return gaps.every((gap,i)=>gap>=(box.minSides?.[i]??0)-1e-8)
+}
 export function inside(p,g){
  const e=offset(p,g)
- return Math.abs(e.x)<.26&&Math.abs(e.z)<(g.par?.24:.22)&&Math.abs(e.t)<.055&&(!g.box||Math.min(...edges(center(p),g.box))>=0)
+ return Math.abs(e.x)<.26&&Math.abs(e.z)<(g.par?.24:.22)&&Math.abs(e.t)<.055&&(!g.box||fitsBox(center(p),g.box))
 }
 const abs=Math.abs
 function estimate(p,g){
