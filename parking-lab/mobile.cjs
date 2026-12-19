@@ -28,7 +28,7 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
   return page.locator('#num').evaluate(e=>getComputedStyle(e).color)
  }
  const colors=[await wheelLabel('已回正')]
- for(const [id,label] of [['l','左打 0.25 圈'],['l','左打 0.5 圈'],['l','左打 0.75 圈'],['l','左打 1 圈'],['fullR','右打 1.5 圈']]){
+ for(const [id,label] of [['l','左打 0.25 圈'],['l','左打 0.5 圈'],['l','左打 0.75 圈'],['l','左打 1 圈'],['fullR','右打死']]){
   await tap(id)
   const color=await wheelLabel(label)
   const angle=await page.locator('#wheel').evaluate(e=>parseFloat(e.style.transform.slice(7)))
@@ -39,7 +39,10 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
   else colors.push(color)
  }
  assert.equal(new Set(colors).size,5,colors.join(" "))
+ assert.equal(await page.innerText('#num'),'右打死')
  await snap('full-lock')
+ await tap('fullL');await wheelLabel('左打死')
+ assert.equal(await page.innerText('#num'),'左打死')
  await tap('center');await wheelLabel('已回正')
  await tap('reset')
  await tap('fullscreen')

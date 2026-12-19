@@ -1,4 +1,4 @@
-import {amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
+import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
 import {lessons,course,remaining} from './courses'
@@ -74,7 +74,7 @@ function start(){
  $('edit').hidden=lessonId!==null||!!drill
  if(drill)turn=drill.start
  $('edit').disabled=[13,16].includes(lessonId)
- $('fullL').textContent=[13,16].includes(lessonId)?'弯道左打':'左打满'
+ $('fullL').textContent=[13,16].includes(lessonId)?'弯道左打':'左打死'
  $('scenario').hidden=!!custom||lessonId!==null
  $('side').hidden=!!custom
  if(custom){
@@ -250,7 +250,7 @@ function info(){
  $('num').setAttribute('aria-label',position(turn))
  $('num').classList.toggle('longTurn',amount(turn).length>5)
  $('wheel').style.transform='rotate('+turn*360+'deg)'
- $('num').innerHTML=turn?dir(turn)+'打<span>'+amount(turn)+'</span>':'已回正'
+ $('num').innerHTML=turn&&!atLock(turn)?dir(turn)+'打<span>'+amount(turn)+'</span>':position(turn)
  $('speed').innerHTML=(speed*3.6).toFixed(1)+' <span>km/h</span>'
  $('reverse').classList.toggle('active',gear===1);$('forward').classList.toggle('active',gear===-1)
  $('go').innerHTML=demo?(speed?'示范行驶中':'已停车'):gear===1?'按住倒车 <kbd>↓</kbd>':'按住前进 <kbd>↑</kbd>'

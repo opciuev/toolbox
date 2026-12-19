@@ -78,10 +78,16 @@ console.log('Trajectory endpoints and first contact passed')
 
 const steeringText=moduleFor('steering.js')
 assert.deepEqual([.075,.25,.5,.75,1,1.5,2,2.5,3].map(steeringText.amount),['0.075 圈','0.25 圈','0.5 圈','0.75 圈','1 圈','1.5 圈','2 圈','2.5 圈','3 圈'])
+for(const [n,label] of [[-1.5,'左打死'],[1.5,'右打死']]){
+ assert.equal(steeringText.position(n),label)
+ assert.equal(steeringText.instruction(0,n),label)
+ assert.equal(steeringText.instruction(n,n),'保持方向')
+}
+assert.equal(steeringText.position(1.499),'右打 1.499 圈')
 assert.equal(steeringText.position(-.75),'左打 0.75 圈')
-assert.equal(steeringText.instruction(-.5,1.5),'向右打 2 圈，打满')
+assert.equal(steeringText.instruction(-.5,1.5),'向右打 2 圈，打死')
 assert.equal(steeringText.instruction(1.5,0),'向左回 1.5 圈，回正')
-assert.equal(steeringText.instruction(1.5,-1.5),'向左打 3 圈，打满')
+assert.equal(steeringText.instruction(1.5,-1.5),'向左打 3 圈，打死')
 assert.equal(new Set([0,.25,.5,1,1.5].map(steeringText.wheelColor)).size,5)
 console.log('Steering labels, lock-to-lock travel and rim colors passed')
 
