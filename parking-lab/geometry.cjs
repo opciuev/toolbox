@@ -82,9 +82,9 @@ for(let i=6;i<lessons.length;i++){
 assert(Math.abs(measure({x:0,z:0,t:0},[obj('wall',0,-4,0,7,.2)])[0].gap-.6)<.001)
 console.log(lessons.length+' lessons, animated routes, full scores and bumper distance checked')
 
-const {sequence,places}=moduleFor('curriculum.js')
+const {sequence,catalog,places}=moduleFor('curriculum.js')
 const all=lessons.map((_,i)=>i)
-for(const ids of [sequence,places.flatMap(row=>row[2])])assert.deepEqual([...ids].sort((a,b)=>a-b),all)
+for(const ids of [catalog.flatMap(row=>row[2]),places.flatMap(row=>row[2])])assert.deepEqual([...ids].sort((a,b)=>a-b),all)
 
 const {advance:moduleForAdvance}=moduleFor('planner.js')
 const {forecast}=moduleFor('demo.js')
@@ -140,3 +140,28 @@ console.log('Steering arc alignment passed in both directions')
  }
  console.log('Angled bay measurements and steering timing passed')
 }
+
+// The lesson constraint must matter. Try a plausible mistake from the starting pose.
+for(const [id,wheel,dir,obstacle] of [[34,0,1,'墙体'],[35,-1.5,-1,'墙体'],[36,-1.5,-1,'旁车'],[37,1.5,1,'旁车'],[38,0,1,'立柱']]){
+ const {items}=course(id),start=axle(items.find(o=>o.kind==='ego'))
+ let hit=''
+ for(let j=1;j<=400&&!hit;j++)hit=impact(center(advance(start,dir*j*.02,wheel)),items.filter(solid))
+ assert.equal(hit,'碰到'+obstacle,'missing constraint '+id)
+}
+for(const id of [14,23,25,33,34,35,36,37,38]){
+ const {items,path}=course(id),goal=goalFor(items),blocks=items.filter(solid)
+ const start=axle(items.find(o=>o.kind==='ego'))
+ for(const dir of [-1,1])for(let j=0;j<=500;j++){
+  const p=advance(start,dir*j*.04,0)
+  if(impact(center(p),blocks))break
+  assert(!inside(p,goal),'straight shortcut '+id)
+ }
+ const demo=demonstration(start,path,id,1)
+ for(let j=0;j<=600;j++){
+  const f=demo.sample(demo.total*j/600)
+  assert(measure(f.pose,blocks)[0].gap>.2,'tight demo '+id)
+  assert(f.tip)
+ }
+}
+assert.equal(new Set(sequence).size,22)
+console.log('Practical courses: constraints, clearances and straight shortcuts passed')

@@ -22,7 +22,7 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
   assert(presets.y+presets.height<=page.viewportSize().height)
   console.log(page.viewportSize(), 'wheel diameter',Math.round(grip.width))
  }
- await snap('home');await tap('begin');await snap('portrait');await checkLayout(210)
+ await snap('home');await tap('places');await page.tap('#choices [data-id="19"]');await tap('begin');await snap('portrait');await checkLayout(210)
  await page.waitForSelector('#rear')
  await tap('rear');await tap('reverse')
  assert(await page.isHidden('#rear'))
@@ -36,8 +36,10 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
   return page.locator('#num').evaluate(e=>getComputedStyle(e).color)
  }
  const colors=[await wheelLabel('已回正')]
- for(const [id,label] of [['l','左打 0.25 圈'],['l','左打 0.5 圈'],['l','左打 0.75 圈'],['l','左打 1 圈'],['fullR','右打死']]){
+ for(const [id,label,degrees] of [['l','左打 0.25 圈',-90],['l','左打 0.5 圈',-180],['l','左打 0.75 圈',-270],['l','左打 1 圈',-360],['fullR','右打死',540]]){
   await tap(id)
+  // The numeric label rounds to three decimals just before the animation settles.
+  await page.waitForFunction(n=>document.querySelector('#wheel').style.transform==='rotate('+n+'deg)',degrees)
   const color=await wheelLabel(label)
   const angle=await page.locator('#wheel').evaluate(e=>parseFloat(e.style.transform.slice(7)))
   const arc=await page.locator('#turnArc').evaluate(e=>parseFloat(e.getAttribute('stroke-dasharray')))

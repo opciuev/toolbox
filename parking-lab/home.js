@@ -1,4 +1,4 @@
-import {chapters,questions,places,sequence,passed} from './curriculum'
+import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
 import {lessons,course} from './courses'
 import {obj,drawObject,ordered} from './lot'
 const $=id=>document.getElementById(id)
@@ -39,8 +39,8 @@ function diagram(canvas,id,side){
 }
 export function homeScreen(launch,pause,free,archive,resetDemo){
  const home=$('home'),drive=$('driving')
- let groups=chapters,current=19,side=1,group=0
- const next=()=>sequence.find(i=>!passed().has(i))??19
+ let groups=chapters,current=sequence[0],side=1,group=0
+ const next=()=>sequence.find(i=>!passed().has(i))??sequence[0]
  function pick(id){
   current=id
   const [,name,description,difficulty]=lessons[id]
@@ -52,7 +52,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
   $('mirrorLot').textContent=mirror('右侧入位 ⇄',id)
   $('breadcrumb').textContent=groups[group][0]+'　/　第 '+(groups[group][2].indexOf(id)+1)+' 课'
   const completed=passed()
-  $('overall').textContent=completed.size+' / '+sequence.length+' 已通过'
+  $('overall').textContent='主线 '+sequence.filter(k=>completed.has(k)).length+' / '+sequence.length
   const list=$('categories')
   list.replaceChildren()
   groups.forEach(([title,goal,ids],i)=>{
@@ -127,6 +127,8 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  }
  $('archive').onclick=archive
  if(location.hash==='#drive')window.history.replaceState(null,'',location.pathname+location.search)
- diagram($('freeArt'),-1,1);browse(chapters,next());$('boot').remove()
+ const requested=new URLSearchParams(location.search).get('lesson')
+ const initial=chapters.flatMap(row=>row[2]).find(id=>String(id)===requested)
+ diagram($('freeArt'),-1,1);browse(chapters,initial??next());$('boot').remove()
  return enter
 }

@@ -23,7 +23,7 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
   })
   await p.goto(process.env.PARKING_URL||'file://'+process.cwd()+'/index.html')
   const tap=id=>p.tap('#'+id),snap=async name=>{await p.waitForTimeout(300);await p.screenshot({path:'/tmp/chat-'+name+'.png'})}
-  await tap('begin');await snap('drive');await tap('askCoach');await snap('start')
+  await tap('places');await p.tap('#choices [data-id="19"]');await tap('begin');await snap('drive');await tap('askCoach');await snap('start')
   await p.tap('#quickQuestions button:first-child');await tap('sendQuestion')
   await p.fill('#keyInput','mock-only');await tap('saveKey');await tap('cancel')
   assert.equal(await p.evaluate(()=>jobs.length),0)

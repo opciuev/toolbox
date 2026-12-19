@@ -233,6 +233,10 @@ function info(){
   const degrees=Math.round(abs(offset(pose,goal).t)*180/pi)
   tip='与车位方向相差 '+degrees+'°。'+tip
  }
+ if((demo||teach)&&!mirrorOnly&&!stopped&&[14,23,25,33,34,35,36,37,38].includes(lessonId)){
+  const near=measure(pose,blocks)[0]
+  if(near&&near.gap<1)tip+=near.direction+names[near.kind]+'约 '+Math.round(near.gap*100)+' 厘米。'
+ }
  if((demo||teach)&&lessonId===31)tip+=' 距路沿 '+Math.round(measure(pose,blocks.filter(o=>o.kind==='curb'))[0].gap*100)+' 厘米。'
  if((teach||demo)&&[17,18,19,32].includes(lessonId)&&!stopped){
   const body=center(pose)
@@ -690,7 +694,7 @@ function showRun(data,old=false){
   $('events').append(b)
  })
  $('branch').hidden=$('retry').hidden=old
- $('nextLesson').hidden=old||!run.passed||passed().size===sequence.length
+ $('nextLesson').hidden=old||!run.passed||sequence.every(id=>passed().has(id))
  $('reviewHome').hidden=old
  $('resume').textContent=old?'返回首页':'继续驾驶'
  reviewingSteps=false;$('stepStatus').textContent=''
@@ -1068,9 +1072,9 @@ function launch(id,side,watch=false){
  environment=par?'street':'lot'
  $('scenario').replaceChildren(...scenes[+par].map((name,i)=>new Option(name,i)))
  lessonId=id
- if([14,15,20,24,30].includes(id))environment='garage'
+ if([14,15,20,24,30,34,35,38].includes(id))environment='garage'
  if(id===13||id===16||id===21)environment=({13:'ramp',16:'roof',21:'hill'})[id]
- if([8,26,31].includes(id))environment="street"
+ if([8,26,31,36].includes(id))environment="street"
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
  if(id>=6){training=course(id,false,side);custom=training.items}
  start()

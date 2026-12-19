@@ -16,7 +16,7 @@ export const lessons=[
  ['转弯掉头','窄路掉头 · 180°','在封闭场地练习前进、后退、再前进。换向前停稳，观察车身四周。','挑战'],
  ['入库','斜列正入','沿通道前进，向右转入斜位。留意右后轮与邻车的间距，对正后回正。','进阶'],
  ['地下车库','商场螺旋下坡','沿左弯下行 270°，靠近出口时回正，驶入 B2 终点框。注意内侧后轮和外侧车头。模拟场景。','挑战'],
- ['地下车库','双柱夹位','在两根立柱之间倒入，注意车身两侧和后方墙面。','基础'],
+ ['地下车库','双柱夹位','从通道摆头，倒进两柱之间。先看近柱，再看另一侧车角，最后检查后墙。','进阶'],
  ['地下车库','尽头靠墙出库','驶出两车之间的车位，避开前墙，右转进入通道。','进阶'],
  ['楼顶车场','螺旋上坡 · 楼顶停车','从有顶弯道向上绕行 270°，驶入露天层。出口回正后停入 RF 车位。模拟场景。','挑战'],
  ['看点与车感','车头偏左 · 倒车调直','比较右侧前后角到边线的距离。车头偏左时，倒车向左修正，接近平行时回正。','基础'],
@@ -34,12 +34,46 @@ export const lessons=[
  ['看点与车感','向左平移','车身平行但偏右。前进向左打，反打摆平，再回正倒回车位。','进阶'],
  ['出库','贴柱出库','右侧有柱，先直行让后轮通过柱位，再向右转出。','进阶'],
  ['侧方位','入位后 · 右边还很空','车身已经平行，离右侧路沿还远。先看前后空隙，再分两次向右挪，比较每一步离路沿的距离。','纠偏'],
- ['看点与车感','左后角太近 · 退车调直','左后角窄、左前角宽。确认左前角有空间，向右小打倒车，前后间距接近时回正。','纠偏']
+ ['看点与车感','左后角太近 · 退车调直','左后角窄、左前角宽。确认左前角有空间，向右小打倒车，前后间距接近时回正。','纠偏'],
+ ['入库','两车之间 · 斜摆倒库','从通道驶近右侧空位。先找能摆开车头的位置，再停稳换挡。倒入时兼顾两侧车角，车身与边线平行后回正。','基础'],
+ ['地下车库','断头路 · 最后一格','尽头的墙挡住了越过车位的路线。已在通道入口调好朝向，练习倒进尽头、绕开邻车，再靠墙摆正。','挑战'],
+ ['地下车库','对面是墙 · 分两把入库','通道不足以照搬大角度斜摆。小幅摆头，倒到库口，再前进修正角度。每次换向前停稳并重新看四周。','挑战'],
+ ['出库','侧方被夹 · 先争取空间','前车离得近，后方还有余量。先量两头间距，判断能退多少。驶出时看前车后角，也要看车尾和路沿。','进阶'],
+ ['出库','车头朝里 · 倒出有横车','两侧有车，通道对面还有横停车辆。过早转会扫到邻车，退得太远又会逼近横车。找出能转向的区间。','挑战'],
+ ['地下车库','入库一半 · 左后角贴柱','接手一辆斜着入库的车。先判断继续倒会不会更贴柱，再利用前方空间调整。车头摆动时别漏看右侧邻车。','纠偏']
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
- if(id===31){
+ if([14,23,25,33,34,35,38].includes(id)){
+  // Construct the approach backwards so the marked bay stays fixed.
+  const end=id===34,posts=id===14
+  path=[[0,-3],[-1.5,-pi],[1.5,pi],[0,4.8]]
+  if(end)path=[[0,3],[-1.5,2*pi],[0,4.8]]
+  if(id===35)path=[[0,-2],[-1.5,-pi/3],[1.5,pi],[-1.5,-2*pi/3],[0,5.85]]
+  if(id===38)path=[[-1.5,-1.5],[0,3.4]]
+  if(id===25)path=[[0,2.2],[1.5,2*pi],[0,4.8]]
+  if(posts)path=[[0,-2],[-1.5,-pi],[1.5,pi],[0,5.6]]
+  p={x:0,z:5.6,t:0}
+  for(const [wheel,d] of [...path].reverse())p=advance(p,-d,wheel)
+  items.push(obj('car',id===23?-2.62:id===38?-3.35:-3.05,4.55))
+  if(end)wall(1.68,1,.32,14)
+  else items.push(obj('car',id===23?2.22:2.85,id===25?4.2:posts?4.8:4.55))
+  if(posts)for(const x of [-1.65,1.65])items.push(obj('pillar',x,2.1))
+  if(id===35)wall(0,-4,20,.25)
+  if(id===38)items.push(obj('pillar',-2.05,4.9))
+  wall(0,7.35,20,.25)
+ }else if(id===36){
+  p={x:3.25,z:6.6,t:0}
+  path=[[0,1.25],[-1.5,-4*a],[0,-b],[1.5,-4*a],[0,-1.75]]
+  items.push(obj('car',3.25,.32),obj('car',3.25,11.5),obj('curb',4.85,4,0,.26,24))
+ }else if(id===37){
+  p={x:0,z:3.45,t:pi}
+  path=[[0,2.9],[1.5,2*pi],[0,-3.2]]
+  for(const x of [-2.85,2.65])items.push(obj('car',x,x>0?4.95:4.55))
+  items.push(obj('car',-3.6,-5.6,pi/2))
+  wall(0,7.35,20,.25)
+ }else if(id===31){
   const d=.94
   p={x:3.25-16*(1-Math.cos(d/4)),z:6.6,t:0}
   path=[[1.5,-d],[-1.5,-d],[1.5,d],[-1.5,d]]
@@ -49,11 +83,11 @@ export function course(id,endWall=false,side=1){
   p={x:0,z:4-4*d,t:k*d*.16}
   path=[[-.75*k,d*.16*2.7/Math.tan(.5*Math.atan(2.7/4))],[0,d*3]]
   items.push(obj('line',1.55,4,0,.1,17),obj('line',-1.55,4,0,.1,17))
- }else if(id===19||id===23||id===25||id===27){
+ }else if(id===19||id===27){
   p={x:0,z:-1,t:0};path=[[0,6.1]]
   if(id===27)items.push(obj('pillar',1.53,2),obj('wall',0,7,Math.PI/2,.2,8))
   else{
-   items.push(obj('car',id===23?-2.65:-3,4),obj('car',id===23?2.6:3,4))
+   items.push(obj('car',-3,4),obj('car',3,4))
    if(id===19)for(const x of [-1.55,1.55])items.push(obj('line',x,3,0,.1,16))
   }
  }else if(id===20){
@@ -88,10 +122,6 @@ export function course(id,endWall=false,side=1){
   }
   for(const z of [9.35,14.25])wall(6.95,z,13.9,.24)
   wall(13.9,11.8,.2,5)
- }else if(id===14){
-  p={x:0,z:-2,t:0};path=[[0,7.1]]
-  for(const x of [-1,1])items.push(obj('pillar',x*1.55,1.4),obj('car',x*3.2,4))
-  wall(0,6.8,13,.3)
  }else if(id===15)return course(9, true)
  else if(id===8){
   p={x:3.25,z:6.6,t:0}
@@ -128,6 +158,7 @@ export function course(id,endWall=false,side=1){
  const end=center(p)
  items.push({...obj('bay',end.x,end.z,end.t),target:true})
  if(id===31){items.at(-1).w=2.8;items.at(-1).h=7}
+ if([14,23,33,34,35,38].includes(id))items.at(-1).w=2.6
  if(id===23){items.at(-1).x=-.25;items.at(-1).side=.25}
  if(id===25)items.at(-1).unmarked=true
  return {items,path:path.map(([wheel,d])=>({wheel,len:Math.abs(d),dir:Math.sign(d)}))}
