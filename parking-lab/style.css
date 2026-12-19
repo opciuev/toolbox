@@ -192,3 +192,9 @@ dialog{max-height:calc(var(--safeH) - 10px);overscroll-behavior:contain}
  #studio #board{height:auto}
  #studio #palette,#studio .pair,#studio .fields{grid-template-columns:1fr 1fr}
 }
+
+#toggleMap{position:absolute;right:4%;bottom:4%;padding:5px 9px;font-size:12px;background:#0b1421df;min-height:30px;min-width:44px}
+#mapbox.collapsed{background:none;border:0;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;align-content:center}
+#mapbox.collapsed :is(#map,small,#zoom){display:none}
+#mapbox.collapsed :is(#undo,#toggleMap){position:static;pointer-events:auto;min-height:36px}
+#mapbox.collapsed #toggleMap{color:#8de9ce;border:1px solid #466675}

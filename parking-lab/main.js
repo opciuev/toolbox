@@ -183,6 +183,7 @@ function undo(){
  ;[pose,turn,gear]=m;stopped='';release();dirty=true;expected=null;invalidateAI()
 }
 function mapDraw(){
+ if($('map').hidden)return
  let a=$('map'),c=a.getContext('2d'),w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2
  const g=goal||pose
  const large=$('mapbox').classList.contains('large')
@@ -482,7 +483,23 @@ $('level').onchange=e=>changeLevel(e.target.value)
 $('aidsDone').onclick=()=>$('aids').close()
 function repaint(){lastView='';dirty=true}
 $('guides').onchange=e=>{guides=e.target.checked;repaint()}
-$('overview').onchange=e=>{$('mapbox').hidden=!e.target.checked;repaint()}
+const overviewPreference='parking.overview'
+function setOverview(visible,save=true){
+ const box=$('mapbox'),button=$('toggleMap')
+ box.classList.remove('large')
+ box.classList.toggle('collapsed',!visible)
+ $('map').hidden=!visible
+ $('overview').checked=visible
+ button.textContent=visible?'隐藏':'显示俯视图'
+ button.setAttribute('aria-expanded',String(visible))
+ if(save){
+  try{localStorage.setItem(overviewPreference,String(visible))}catch{}
+ }
+ dirty=true
+}
+$('overview').onchange=e=>setOverview(e.target.checked)
+$('toggleMap').onclick=()=>setOverview($('map').hidden)
+try{setOverview(localStorage.getItem(overviewPreference)!=='false',false)}catch{}
 $('slow').onchange=e=>slow=e.target.checked
 for(const [i,id] of ['leftPitch','rightPitch'].entries()){
  $(id).oninput=e=>{mirrorPitch[i]=Number(e.target.value)*pi/180;repaint()}
