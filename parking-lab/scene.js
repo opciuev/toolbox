@@ -1,6 +1,7 @@
 import {advance} from './planner'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+export function createScene(world){
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(65,1,.07,180)
 scene.fog=new T.FogExp2(0xbfe1f3,.012)
 const renderer=new T.WebGLRenderer({canvas:world,antialias:true,alpha:true})
@@ -208,7 +209,7 @@ function environmentScene(env,side){
   for(let i=-7;i<=7;i++)shape(i*1.2,.01,-12,.58,.01,2.4,white)
  }
 }
-export function layout(items,env="lot",side=1){
+function layout(items,env="lot",side=1){
  group=course
  for(const m of [...group.children]){m.geometry.dispose();if(m.material.map){m.material.map.dispose();m.material.dispose()}group.remove(m)}
  environmentScene(env,side)
@@ -303,7 +304,7 @@ function lines(turn){
  coords.needsUpdate=shades.needsUpdate=true;ribbon.setDrawRange(0,count)
 }
 const rearCtx=document.getElementById('rear').getContext('2d')
-export function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0]){
+function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0]){
  const y=elevation(x,z),grade=Math.atan(elevation(x-Math.sin(t),z-Math.cos(t))-y)
  lines(turn);paths.position.set(x,y,z);paths.rotation.set(grade,t,0,'YXZ');paths.visible=guides
  let W=world.clientWidth,H=world.clientHeight,p=Math.min(devicePixelRatio,1.6)
@@ -336,3 +337,6 @@ export function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0]){
 const sky=new T.Mesh(new T.SphereGeometry(130,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float h;void main(){h=position.y/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(.88,.95,1.),vec3(.22,.63,.97),smoothstep(.0,.50,h)),1.);}'}))
 scene.add(sky)
 const mirrors=['ml','mr'].map(id=>document.getElementById(id).getContext('2d'))
+
+return {layout,render}
+}

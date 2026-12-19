@@ -127,3 +127,53 @@
 #trackKey:empty{display:none}
 #showBar #trackKey{font-size:11px;color:#e2edf7}
 @media(max-width:390px){#showBar #trackKey{font-size:10px}}
+
+/* Course picker and in-session navigation */
+#home{position:fixed;inset:0;overscroll-behavior:contain}
+#home[hidden],#driving[hidden],#driveHeader [hidden],#flatNotice{display:none}
+#homeNotice{color:#ffc963;line-height:1.55}
+#homeNotice:not(:empty){margin-top:14px}
+#continueRun{display:flex;gap:10px;width:100%;align-items:center;text-align:left;color:var(--mint);background:#1b4043;margin-top:14px;padding:14px}
+#continueRun b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#continueRun span{font-size:13px}
+#breadcrumb{font-size:13px;color:var(--mint);margin:0 0 8px}
+.spread{grid-template-columns:1fr 1.45fr;align-items:start;gap:22px}
+.library{grid-column:1;grid-row:1;padding:8px 14px}
+#lessonCard{position:sticky;top:12px}
+.chapterRow{display:flex;align-items:center;gap:12px;width:100%;background:none;border-radius:0;padding:15px 4px;text-align:left;border-bottom:1px solid var(--line)}
+.chapterRow span,.chapterRow em{font:500 13px system-ui;color:#aabdcf}
+.chapterRow em{margin-left:auto}
+.chapterRow[aria-expanded=true],.chapterRow[aria-expanded=true] span{color:var(--mint)}
+#choices{padding:10px 0}
+#choices button{padding:12px;margin:5px 0}
+#spaces #learn{margin-left:auto;font-size:15px}
+.quick{display:flex;gap:10px;margin-top:12px}
+.quick button{flex:1}
+body:not(.showing){--head:62px}
+#driveHeader{padding:0 2%;gap:8px;align-items:center;white-space:nowrap}
+#homeBtn{color:#9df3db;display:flex;align-items:center;background:#1c393b;border-radius:10px;text-decoration:none;padding:0 14px;min-height:42px;font-weight:650}
+#driveTitle{overflow:hidden;text-overflow:ellipsis;font-weight:600}
+#driveHeader #finish{color:#142229;background:#8ce7cf}
+#driveHeader #edit{display:block}
+#driveHeader #edit[hidden]{display:none}
+.flat #world,.flat .mirror,.flat #camera,.flat #toggleMap,.flat #zoom,.flat #undo,.flat #mapbox small{display:none}
+.flat #flatNotice{display:block;position:absolute;bottom:calc(var(--dash) + 5px);left:3%;font-size:11px;color:#ffcf76;z-index:1;pointer-events:none}
+.flat #mapbox{position:fixed;top:calc(var(--top) + var(--head) + 52px);left:4%;width:92%;height:calc((var(--safeH) - var(--head) - var(--band)) * .64 - 62px);border:0}
+@media(max-width:730px){
+ .spread{display:flex;flex-direction:column;align-items:stretch}
+ #lessonCard{position:static}
+ .library{padding:5px 12px}
+ #spaces{gap:16px}
+ #spaces button{font-size:16px}
+ #spaces #learn{font-size:13px}
+ #homeBtn{padding:0 9px;font-size:13px}
+ #driveTitle{display:none}
+ #driveHeader div{gap:4px}#driveHeader div button{font-size:12px;padding:6px}
+ body:not(.showing){--head:52px}
+ .flat #mapbox{height:calc((var(--safeH) - var(--head) - var(--band)) * .56 - 60px)}
+}
+@media(max-height:560px) and (orientation:landscape){
+ body:not(.showing){--head:44px}
+ #homeBtn{min-height:36px}
+ #lessonCard{position:static}
+}

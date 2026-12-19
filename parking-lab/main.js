@@ -6,7 +6,29 @@ import {analyse,askCoach,measure} from './review'
 import {editor,sample} from './editor'
 import {names,obj,preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
 import {advance,offset,inside,plan} from './planner'
-import {layout,render} from './scene'
+import {createScene} from './scene'
+let scene,flat=false
+function fallback(){
+ flat=true
+ document.body.classList.add('flat')
+ if(mirrorOnly)practiceMode(false)
+ if(rear)$('camera').click()
+ setOverview(true,false)
+ for(const id of ['blindMode','blindHome','overview'])$(id).disabled=true
+ $('homeNotice').textContent='当前浏览器未能启动 3D，仍可用俯视图看示范和练习。'
+ dirty=true
+}
+function layout(...args){
+ if(flat)return
+ try{
+  scene??=createScene($('world'))
+  scene.layout(...args)
+ }catch(error){console.warn('3D unavailable',error);fallback()}
+}
+function render(...args){
+ if(flat)return
+ try{scene.render(...args)}catch(error){console.warn('3D unavailable',error);fallback()}
+}
 const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos,abs}=Math
 let demo=null,environment='lot',lessonId=null,training=null,steeringEvent=null
 let par=false,s=1,teach=true,pose,turn,gear,cars,target,cones,stopped,history=[],dirty=true
@@ -43,12 +65,14 @@ function start(){
  release();stopped='';turn=0;gear=training?.path[0].dir??1;history=[];speed=0
  $('learn').classList.toggle('active',!!drill)
  $('edit').classList.toggle('active',!!custom&&!drill&&!training)
- $('sessionTitle').hidden=!training
- $('sessionTitle').textContent=training?lessons[lessonId][1]:''
+ $('driveTitle').textContent=lessonId!==null?lessons[lessonId][1]:drill?'热身训练':custom?'自由练习场':par?'侧方停车':'倒车入库'
+ $('sessionTitle').hidden=true
+ $('edit').hidden=lessonId!==null||!!drill
  if(drill)turn=drill.start
  $('edit').disabled=[13,16].includes(lessonId)
  $('fullL').textContent=[13,16].includes(lessonId)?'弯道左打':'左打满'
- $('scenario').hidden=$('side').hidden=!!custom
+ $('scenario').hidden=!!custom||lessonId!==null
+ $('side').hidden=!!custom
  if(custom){
   $('bay').classList.remove('active');$('parallel').classList.remove('active')
   items=structuredClone(custom)
@@ -332,14 +356,13 @@ function changeLevel(value){
  $('guide').firstChild.textContent=level==='risk'?'风险提醒 ':level==='none'?'独立练习 ':'实时提示 ';$('level').value=level;$('guide').classList.toggle('on',teach)
 }
 $('guide').onclick=()=>changeLevel(teach?'none':'full')
-$('bay').onclick=()=>scenario(false)
-$('parallel').onclick=()=>scenario(true)
+
 $('reset').onclick=start
 $('zoom').onclick=()=>{$('mapbox').classList.toggle('large');dirty=true}
 $('help').onclick=()=>{release();document.querySelector('dialog').showModal()}
 $('ok').onclick=()=>document.querySelector('dialog').close()
 onkeydown=e=>{
- if(demo||document.querySelector('dialog[open]'))return
+ if(!$('home').hidden||demo||document.querySelector('dialog[open]'))return
  let k=e.code,v={ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',Space:'center',ArrowDown:'go',ArrowUp:'go'}[k]
  if(v){e.preventDefault();if(!e.repeat)press(k,v,k==='ArrowDown'?1:k==='ArrowUp'?-1:0)}
 }
@@ -347,6 +370,7 @@ onkeyup=e=>up(e.code);onblur=release;onresize=()=>dirty=true
 let last=0
 function loop(now){
  const dt=Math.min(.08,(now-last)/1000);last=now
+ if(!$('home').hidden||!pose){requestAnimationFrame(loop);return}
  if(demo){if(demo.playing)showFrame(demo.time+dt*demo.rate)}
  else if(!document.querySelector('dialog[open]')){
   update(dt)
@@ -466,7 +490,7 @@ function storeRun(){
 }
 function openLast(){
  const records=saved()
- if(!records.length){$('archive').textContent='暂无复盘';return}
+ if(!records.length){$('homeNotice').textContent='还没有练习记录。驾驶后点「结束复盘」，就可以在这里回看。';return}
  const menu=$('savedRuns')
  menu.replaceChildren(...records.map((r,i)=>new Option(new Date(r.id).toLocaleString('zh-CN')+' · '+r.name+(r.score===null?'':' · '+r.score+' 分'),i)))
  menu.onchange=()=>{stopReplay();judging?.abort();judging=null;showRun(records[+menu.value],true)}
@@ -487,6 +511,7 @@ function showRun(data,old=false){
  })
  $('branch').hidden=$('retry').hidden=old
  $('nextLesson').hidden=old||!run.passed||passed().size===sequence.length
+ $('reviewHome').hidden=old
  $('resume').textContent=old?'返回首页':'继续驾驶'
  $('judge').disabled=false
  $('judge').hidden=run.score===null||!run.events.length
@@ -554,6 +579,7 @@ function review(){
 }
 let mirrorOnly=false,prior,ghost,answer=''
 function practiceMode(on){
+ if(flat&&on)return
  if(mirrorOnly===on)return
  if(on)prior={level,guides,map:!$('map').hidden}
  mirrorOnly=on
@@ -658,6 +684,7 @@ function beginLesson(kind){
  environment="lot"
  lessonId=training=null
  $('lesson').close()
+ enterDrive('热身训练')
  const sign=Math.random()<.5?-1:1
  drill={kind,start:0}
  if(kind<2){
@@ -785,11 +812,14 @@ $('nextStep').onclick=()=>jump(1)
 $('showRate').onclick=()=>{demo.rate=demo.rate===1?2:demo.rate===2?.5:1;$('showRate').textContent=demo.rate+'×'}
 $('take').onclick=()=>leaveDemo(true)
 $('own').onclick=()=>leaveDemo(false)
-$('demoHome').onclick=()=>{leaveDemo(false);$('homeBtn').click()}
+$('demoHome').onclick=()=>$('homeBtn').click()
 function launch(id,side,watch=false){
  practiceMode($("blindHome").checked)
  s=side
- scenario(id<5)
+ par=id<5;mode=par?3:2
+ drill=custom=training=null
+ environment=par?'street':'lot'
+ $('scenario').replaceChildren(...scenes[+par].map((name,i)=>new Option(name,i)))
  lessonId=id
  if([14,15,20,24,30].includes(id))environment='garage'
  if(id===13||id===16||id===21)environment=({13:'ramp',16:'roof',21:'hill'})[id]
@@ -800,6 +830,15 @@ function launch(id,side,watch=false){
  if(rear)$('camera').click()
  if(watch)demonstrate()
 }
-scenario(false)
-homeScreen(launch,()=>{release();speed=0},(edit,env)=>{environment=env;training=lessonId=null;drill=null;custom=[obj('ego',0,0)];start();if(edit)$('edit').click()},openLast)
+$('world').addEventListener('webglcontextlost',fallback)
+const enterDrive=homeScreen(launch,()=>{
+ if(demo){demo.playing=false;showFrame(demo.time)}
+ release();speed=0;invalidateAI();repaint()
+ $('mapbox').classList.remove('large')
+ document.querySelectorAll('.enlarged').forEach(el=>el.classList.remove('enlarged'))
+},(edit,env,classic)=>{
+ if(classic){scenario(classic==='parallel');return}
+ environment=env;training=lessonId=null;drill=null;custom=[obj('ego',0,0)];start()
+ if(edit)$('edit').click()
+},openLast,()=>{if(demo)leaveDemo(false)})
 requestAnimationFrame(loop)

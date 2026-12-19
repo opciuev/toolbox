@@ -37,13 +37,12 @@ function diagram(canvas,id,side){
  }
  c.restore()
 }
-export function homeScreen(launch,pause,free,archive){
- const home=$('home')
+export function homeScreen(launch,pause,free,archive,resetDemo){
+ const home=$('home'),drive=$('driving')
  let groups=chapters,current=19,side=1,group=0
- const done=()=>passed()
+ const next=()=>sequence.find(i=>!passed().has(i))??19
  function pick(id){
   current=id
-  const [heading,goal,ids]=groups[group],completed=done()
   const [,name,description,difficulty]=lessons[id]
   const mirror=(t,i)=>side===1||i>5?t:t.replace(/[左右]/g,v=>v==='左'?'右':'左')
   $('courseTitle').textContent=mirror(name,id)
@@ -51,61 +50,83 @@ export function homeScreen(launch,pause,free,archive){
   $('difficulty').textContent=difficulty
   $('mirrorLot').hidden=id>5
   $('mirrorLot').textContent=mirror('右侧入位 ⇄',id)
-  $('chapter').textContent=heading
-  $('objective').textContent=goal
+  $('breadcrumb').textContent=groups[group][0]+'　/　第 '+(groups[group][2].indexOf(id)+1)+' 课'
+  const completed=passed()
   $('overall').textContent=completed.size+' / '+sequence.length+' 已通过'
-  $('total').textContent=ids.filter(i=>completed.has(i)).length+' / '+ids.length
-  const list=$('choices')
+  const list=$('categories')
   list.replaceChildren()
-  ids.forEach((i,j)=>{
-   const [,title,,tag]=lessons[i]
-   const b=document.createElement('button')
-   b.classList.toggle('selected',i===id);b.dataset.id=i
-   b.innerHTML='<span>'+(completed.has(i)?'✓':String(j+1).padStart(2,'0'))+'</span>'+mirror(title,i)+'<em>'+tag+'</em>'
-   b.onclick=()=>{pick(i);if(innerWidth<731)$('categories').scrollIntoView({block:'start'})};list.append(b)
+  groups.forEach(([title,goal,ids],i)=>{
+   const row=document.createElement('button')
+   row.className='chapterRow'
+   row.setAttribute('aria-label',title)
+   row.setAttribute('aria-expanded',String(group===i))
+   const num=String(i+1).padStart(2,'0')
+   row.innerHTML='<span>'+num+'</span>'+title+'<em>'+ids.filter(k=>completed.has(k)).length+' / '+ids.length+'　'+(i===group?'−':'+')+'</em>'
+   row.onclick=()=>{group=i;pick(ids.find(k=>!completed.has(k))??ids[0]);list.children[i].scrollIntoView({block:'nearest'})}
+   list.append(row)
+   if(group!==i)return
+   const panel=document.createElement('div')
+   panel.id='choices'
+   const objective=document.createElement('p');objective.id='objective';objective.textContent=goal
+   panel.append(objective)
+   for(const k of ids){
+    const b=document.createElement('button')
+    b.classList.toggle('selected',k===id);b.dataset.id=k
+    b.innerHTML='<span>'+(completed.has(k)?'✓':'○')+'</span>'+mirror(lessons[k][1],k)+'<em>'+lessons[k][3]+'</em>'
+    b.onclick=()=>{pick(k);if(innerWidth<731)home.scrollTop=0}
+    panel.append(b)
+   }
+   list.append(panel)
   })
   diagram($('preview'),id,side)
  }
- function choose(index,id){
-  group=index
-  Array.from($('categories').children).forEach((b,i)=>b.classList.toggle('chosen',index===i))
-  const ids=groups[index][2]
-  pick(id??ids.find(i=>!done().has(i))??ids[0])
- }
- function browse(set,id){
-  groups=set
-  $('categories').replaceChildren()
-  for(const [i,[title]] of groups.entries()){
-   const b=document.createElement('button')
-   b.textContent=(groups===chapters?(i+1)+' · ':'')+title
-   b.onclick=()=>choose(i);$('categories').append(b)
-  }
+ function browse(set,id=set[0][2][0]){
+  groups=set;group=Math.max(0,set.findIndex(row=>row[2].includes(id)))
   for(const [key,items] of Object.entries({path:chapters,issues:questions,places}))$(key).classList.toggle('selected',items===set)
-  choose(Math.max(0,groups.findIndex(row=>row[2].includes(id))),id)
+  pick(id)
  }
- const next=()=>sequence.find(i=>!done().has(i))??19
- $('path').onclick=()=>browse(chapters,next())
- $('issues').onclick=()=>browse(questions)
- $('places').onclick=()=>browse(places)
- $('nextLesson').onclick=()=>{
-  $('report').close()
-  browse(chapters,next())
-  home.showModal();home.scrollTop=0
- }
- $('mirrorLot').onclick=()=>{side*=-1;pick(current)}
- for(const k of ['classes','free'])$(k).onclick=()=>{
+ function space(k){
   $('classes').classList.toggle('chosen',k==='classes')
   $('free').classList.toggle('chosen',k==='free')
   $('catalog').hidden=k==='free';$('sandbox').hidden=k==='classes'
  }
- $('homeBtn').onclick=()=>{pause();pick(current);$('continueRun').hidden=false;home.showModal()}
- $('continueRun').onclick=()=>home.close()
- $('watch').onclick=()=>{home.close();launch(current,side,true)}
- $('begin').onclick=()=>{home.close();launch(current,side)}
- $('basics').onclick=()=>{home.close();$('learn').click()}
- $('createLot').onclick=()=>{home.close();free(true,$("environment").value)}
- $('driveFree').onclick=()=>{home.close();free(false,$("environment").value)}
- $('archive').onclick=()=>{archive();setTimeout(()=>{$('archive').textContent='我的复盘'},2000)}
- home.oncancel=e=>{if($('continueRun').hidden)e.preventDefault()}
- diagram($('freeArt'),-1,1);browse(chapters,next());home.showModal()
+ function enter(title){
+  if(title){resetDemo();$('resumeTitle').textContent=title}
+  if(!home.hidden&&location.hash!=='#drive')window.history.pushState(null,'','#drive')
+  home.hidden=true;drive.hidden=false
+ }
+ function back(){
+  for(const d of document.querySelectorAll('dialog[open]'))d.close()
+  pause();drive.hidden=true;home.hidden=false
+  $('continueRun').hidden=false
+  if(location.hash==='#drive')window.history.replaceState(null,'',location.pathname+location.search)
+  home.scrollTop=0
+  pick(current)
+ }
+ window.addEventListener('popstate',()=>{
+  if(location.hash==='#drive'&&$('resumeTitle').textContent)enter()
+  else if(home.hidden)back()
+ })
+ $('homeBtn').onclick=e=>{e.preventDefault();back()}
+ $('reviewHome').onclick=back
+ $('continueRun').onclick=()=>enter()
+ $('path').onclick=()=>browse(chapters,next())
+ $('issues').onclick=()=>browse(questions)
+ $('places').onclick=()=>browse(places)
+ $('nextLesson').onclick=()=>{space('classes');browse(chapters,next());back()}
+ $('mirrorLot').onclick=()=>{side*=-1;pick(current)}
+ for(const k of ['classes','free'])$(k).onclick=()=>space(k)
+ for(const k of ['watch','begin'])$(k).onclick=()=>{
+  enter((k==='watch'?'示范 · ':'')+$('courseTitle').textContent)
+  launch(current,side,k==='watch')
+ }
+ for(const k of ['createLot','driveFree','bay','parallel'])$(k).onclick=()=>{
+  const classic=['bay','parallel'].includes(k)
+  enter(classic?$(k).textContent:'自由练习场')
+  free(k==='createLot',$('environment').value,classic?k:null)
+ }
+ $('archive').onclick=archive
+ if(location.hash==='#drive')window.history.replaceState(null,'',location.pathname+location.search)
+ diagram($('freeArt'),-1,1);browse(chapters,next());$('boot').remove()
+ return enter
 }
