@@ -31,6 +31,10 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
  for(const [id,label] of [['l','左打 0.25 圈'],['l','左打 0.5 圈'],['l','左打 0.75 圈'],['l','左打 1 圈'],['fullR','右打 1.5 圈']]){
   await tap(id)
   const color=await wheelLabel(label)
+  const angle=await page.locator('#wheel').evaluate(e=>parseFloat(e.style.transform.slice(7)))
+  const arc=await page.locator('#turnArc').evaluate(e=>parseFloat(e.getAttribute('stroke-dasharray')))
+  assert(Math.abs(arc*3.6-(Math.abs(angle)%360||360))<.001)
+  assert.equal(await page.getAttribute('#turnArc','transform'),'rotate(-90) scale(1 '+(angle<0?-1:1)+')')
   if(label.endsWith('0.75 圈'))await snap('threequarters')
   else colors.push(color)
  }

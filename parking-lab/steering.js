@@ -16,8 +16,13 @@ export function instruction(from,to){
 }
 
 // The wheel shows its absolute position, never the remaining hand travel.
+export function wheelArcPercent(turn){
+ const n=Math.abs(turn)
+ // Keep a complete ring at centre and at exactly one turn.
+ return n===0?100:(n>1?n-1:n)*100
+}
 export function wheelColor(turn){
- const n=Math.round(Math.abs(turn)*360)/360
+ const n=Math.abs(turn)
  if(!n)return '#63ebaf'
  if(n<.5)return '#67e6ef'
  if(n<1)return '#64b5ff'

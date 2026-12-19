@@ -84,3 +84,11 @@ assert.equal(steeringText.instruction(1.5,0),'向左回 1.5 圈，回正')
 assert.equal(steeringText.instruction(1.5,-1.5),'向左打 3 圈，打满')
 assert.equal(new Set([0,.25,.5,1,1.5].map(steeringText.wheelColor)).size,5)
 console.log('Steering labels, lock-to-lock travel and rim colors passed')
+
+for(const sign of [-1,1]){
+ for(const [n,percent] of [[0,100],[.265,26.5],[.5,50],[.75,75],[1,100],[1.001,.1],[1.25,25],[1.5,50]]){
+  assert(Math.abs(steeringText.wheelArcPercent(sign*n)-percent)<1e-9)
+ }
+ assert.notEqual(steeringText.wheelColor(sign*.999),steeringText.wheelColor(sign*1.001))
+}
+console.log('Steering arc alignment passed in both directions')

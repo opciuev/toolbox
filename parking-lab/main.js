@@ -1,4 +1,4 @@
-import {amount,position,instruction,wheelColor} from './steering'
+import {amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
 import {lessons,course,remaining} from './courses'
@@ -245,7 +245,7 @@ function info(){
  if(!demo)explain(msg,tip)
  const color=wheelColor(turn)
  $('steer').style.setProperty('--rim',color)
- $('turnArc').setAttribute('stroke-dasharray',(turn?abs(turn)/1.5*100:100)+' 100')
+ $('turnArc').setAttribute('stroke-dasharray',wheelArcPercent(turn)+' 100')
  $('turnArc').setAttribute('transform','rotate(-90) scale(1 '+(turn<0?-1:1)+')')
  $('num').setAttribute('aria-label',position(turn))
  $('num').classList.toggle('longTurn',amount(turn).length>5)
