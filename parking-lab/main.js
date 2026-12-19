@@ -233,14 +233,14 @@ function info(){
   if(gap<.68)tip=dir(-s)+'前角靠近花坛，横向余量约 '+Math.round(gap*100)+' 厘米。'+tip
  }
  $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
- $('action').classList.toggle('crossTurn',/向[左右]打[两三]圈/.test(msg))
+ $('action').classList.toggle('crossTurn',/向[左右]打 [23](?:\.\d+)? 圈/.test(msg))
  $('action').textContent=msg;$('hint').textContent=tip
  if(drill?.task&&msg==='方向正确'){
   const next=document.createElement('button');next.id='nextDrill';next.textContent='下一题'
   next.onclick=()=>beginLesson(drill.kind);$('hint').append(next)
  }
  if(stopped){let btn=document.createElement('button');btn.textContent=stopped==='停车成功'?'再练一次':'退回上一步';btn.onclick=stopped==='停车成功'?start:undo;$('hint').replaceChildren(btn)}
- for(let id of ['l','r'])$(id).querySelector('small').textContent='小半圈'
+ for(let id of ['l','r'])$(id).querySelector('small').textContent='0.25圈'
  if(enabled&&!($('settings').open))aiStatus()
  if(!demo)explain(msg,tip)
  const color=wheelColor(turn)
@@ -582,7 +582,7 @@ function explain(msg,tip){
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},
   signal:controller.signal,
   body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:100,messages:[
-   {role:'system',content:'你是网页停车模拟教练。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令或数字，只用半圈、一圈、一圈半、两圈等口语，禁止分数、小数和角度，只根据给定数据解释观察重点，不复述提示。只输出解释。'},
+   {role:'system',content:'你是网页停车模拟教练。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令，引用圈数时沿用原有阿拉伯数字和左右方向，只根据给定数据解释观察重点，不复述提示。只输出解释。'},
    {role:'user',content:JSON.stringify(data)}]})
  }).then(async r=>{
   if(!r.ok)throw Error(String(r.status))
