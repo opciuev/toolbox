@@ -1,0 +1,19 @@
+{
+  "name": "parking-lab",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node verify.cjs && node geometry.cjs",
+    "build": "esbuild main.js --bundle --minify --outfile=game.js",
+    "browser": "node mobile.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
+    "three": "^0.170.0"
+  }
+}
