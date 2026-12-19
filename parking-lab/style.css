@@ -113,7 +113,7 @@ body{--head:94px}header{padding:9px 2vw;align-items:flex-start}nav{top:48px;z-in
 @media(max-width:950px){header b{font-size:13px}header div{gap:3px}header{padding-inline:1%}}
 @media(max-width:600px){#options button,#scenario{padding:5px 2px;font-size:10px}#options{max-width:99%}#options i{display:none}#guide.on{color:#74e1cb}nav button{padding:5px 1px}}
 
-/* The status strip occupies its own row outside the driving viewport. */
+/* Reserve a separate hint row only when the map is the entire driving view. */
 body{--band:clamp(48px,7dvh,68px)}
 #coach{height:var(--band);display:flex;align-items:center;justify-content:center;gap:1.5vw;padding:4px 2vw;border-top:1px solid #3d4c60;background:#101c2b;overflow:auto;touch-action:pan-y}
 #coach div{font-size:13px;color:#87e3ce;white-space:nowrap}

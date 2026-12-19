@@ -6,7 +6,7 @@ const physics='const {'+Object.keys(imports).join(',')+'}=imports;'
 
 const code=fs.readFileSync('main.js','utf8')
 const dummy={classList:{add(){},remove(){},toggle(){}},querySelector(){return {}}}
-new Function('imports','document','layout','assert','invalidateAI',physics+code.slice(code.indexOf('const $'),code.indexOf('function info'))+`
+new Function('imports','document','layout','assert','invalidateAI','faceFront',physics+code.slice(code.indexOf('const $'),code.indexOf('function info'))+`
 let count=0
 for(par of [false,true])for(s of [1,-1])for(mode of (par?[0,1,2,3,4]:[0,1,2,3])){
  start()
@@ -32,4 +32,4 @@ for(par of [false,true])for(s of [1,-1])for(mode of (par?[0,1,2,3,4]:[0,1,2,3]))
  console.log(par,s,mode,advice()[0])
 }
 console.log(count,'routes and 18 missed turn checks passed')
-`)(imports,{querySelectorAll:()=>[],getElementById:()=>dummy},()=>{},assert,()=>{})
+`)(imports,{querySelectorAll:()=>[],getElementById:()=>dummy},()=>{},assert,()=>{},()=>{})

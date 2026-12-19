@@ -137,6 +137,24 @@ shape(.91*s,1,-.36,.04,.07,.24,white)
 shape(.84*s,1.27,.12,.1,.74,.19,0x337dca)
 }
 flush();body.children[0].castShadow=false
+// Window surrounds rotate with the car, independent of the driver's gaze.
+const cabin=new T.Group()
+scene.add(cabin);group=cabin
+for(const side of [-1,1]){
+ shape(.84*side,1.34,-1.24,.075,.8,.12,0x273443)
+ shape(.81*side,1.34,.05,.14,.8,.22,0x273443)
+ shape(.84*side,.53,-1.25,.09,1.06,2.88,0x202b37)
+}
+shape(0,.52,.16,1.68,1.04,.42,0x273443)
+shape(0,.65,-.17,1.56,.77,.26,0x344352)
+shape(0,.48,-.56,1.58,.18,.68,0x344352)
+shape(0,.27,-1.25,1.72,.1,3.1,0x1a2530)
+for(const x of [-.52,.52]){
+ shape(x,1.09,-.17,.32,.19,.18,0x273443)
+ shape(x,1.1,-.17,.19,.115,.11,0x344352,ball)
+}
+shape(0,1.72,.15,1.68,.14,.2,0x273443)
+flush();cabin.children[0].castShadow=false
 const cylinder=new T.CylinderGeometry(.5,.5,1,28)
 let hill=false,slope=0
 function elevation(x,z){
@@ -304,7 +322,7 @@ function lines(turn){
  coords.needsUpdate=shades.needsUpdate=true;ribbon.setDrawRange(0,count)
 }
 const rearCtx=document.getElementById('rear').getContext('2d')
-function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0]){
+function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=0){
  const y=elevation(x,z),grade=Math.atan(elevation(x-Math.sin(t),z-Math.cos(t))-y)
  lines(turn);paths.position.set(x,y,z);paths.rotation.set(grade,t,0,'YXZ');paths.visible=guides
  let W=world.clientWidth,H=world.clientHeight,p=Math.min(devicePixelRatio,1.6)
@@ -312,9 +330,10 @@ function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0]){
  body.position.set(x,y,z);body.rotation.set(grade,t,0,"YXZ")
  function view(dx,dz,angle,pitch,fov,w,h,bottom=0){
  cam.position.set(x+dx*Math.cos(t)+dz*Math.sin(t),1.41+y-dz*Math.tan(grade),z+dz*Math.cos(t)-dx*Math.sin(t))
- cam.rotation.set(-pitch+grade*Math.cos(angle),t+angle,0,'YXZ');cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix()
+ cam.rotation.set(-pitch+grade*Math.cos(angle),t+angle,0,'YXZ');cam.fov=fov;if(!cam.view?.enabled)cam.aspect=w/h;cam.updateProjectionMatrix()
  renderer.setViewport(0,bottom,w,h);renderer.render(scene,cam)
  }
+ cabin.visible=false
  body.visible=true
  if(!rear)mirrors.forEach((ctx,i)=>{
  let a=ctx.canvas,s=i?1:-1,w=Math.floor(a.clientWidth*p),h=Math.floor(a.clientHeight*p)
@@ -330,9 +349,14 @@ function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0]){
   rearCtx.drawImage(world,0,world.height-h,w,h,0,0,w,h)
  }
  paths.visible=false
+ cabin.position.copy(body.position);cabin.rotation.copy(body.rotation)
+ cabin.visible=Math.abs(headYaw)>.01
  const portrait=innerWidth<=innerHeight
  const height=Math.round(world.height*(portrait?.59:.72))
- view(-.28,-1.6,slope&&z<9?.19:0,.18,portrait?78:56,world.width,height,world.height-height)
+ // Extend the original field of view down behind the controls.
+ cam.setViewOffset(world.width,height,0,0,world.width,world.height)
+ view(-.28,-1.6,headYaw+(slope&&z<9?.19:0),.18,portrait?78:56,world.width,world.height)
+ cam.clearViewOffset()
 }
 const sky=new T.Mesh(new T.SphereGeometry(130,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float h;void main(){h=position.y/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(.88,.95,1.),vec3(.22,.63,.97),smoothstep(.0,.50,h)),1.);}'}))
 scene.add(sky)

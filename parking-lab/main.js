@@ -9,6 +9,7 @@ import {advance,offset,inside,plan} from './planner'
 import {createScene} from './scene'
 let scene,flat=false
 function fallback(){
+ faceFront()
  flat=true
  document.body.classList.add('flat')
  if(mirrorOnly)practiceMode(false)
@@ -61,6 +62,7 @@ function release(){
  steeringEvent=null
  controls.clear();aim=null;drag=null;document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'))}
 function start(){
+ faceFront()
  if(training)delete training.resume
  release();stopped='';turn=0;gear=training?.path[0].dir??1;history=[];speed=0
  $('learn').classList.toggle('active',!!drill)
@@ -381,14 +383,64 @@ function loop(now){
   }
  }
  if(dirty){
- let view=[pose.x,pose.z,pose.t,par,s,turn,rear,innerWidth,innerHeight].join()
- if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch,mirrorYaw);lastView=view}
+ let view=[pose.x,pose.z,pose.t,par,s,turn,rear,headYaw,innerWidth,innerHeight].join()
+ if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch,mirrorYaw,headYaw);lastView=view}
  mapDraw();info();dirty=false
  }
  requestAnimationFrame(loop)
 }
 
+function immersive(active){
+ document.body.classList.toggle('immersive',active)
+ $('exitScreen').hidden=!active
+ repaint()
+}
+$('fullscreen').onclick=()=>{
+ immersive(true)
+ if(document.fullscreenEnabled&&!document.fullscreenElement){
+  document.documentElement.requestFullscreen().catch(()=>{/* Keep the in-page layout. */})
+ }
+}
+function exitScreen(){
+ immersive(false)
+ if(document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{})
+}
+$('exitScreen').onclick=exitScreen
+document.addEventListener('fullscreenchange',()=>{
+ if(!document.fullscreenElement)immersive(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!$('exitScreen').hidden&&!document.querySelector('dialog[open]'))exitScreen()
+})
+let headYaw=0,lookDrag=null
+const windshield=$('world'),lookFront=$('lookFront')
+function look(angle){
+ headYaw=Math.max(-pi,Math.min(pi,angle))
+ const degrees=Math.round(abs(headYaw)*180/pi)
+ document.body.classList.toggle('looking',degrees>0)
+ lookFront.hidden=!degrees
+ lookFront.textContent=(headYaw>0?'左':'右')+degrees+'° · 回正视线'
+ dirty=true
+}
+function faceFront(){lookDrag=null;look(0)}
+lookFront.onclick=faceFront
+windshield.onpointerdown=e=>{
+ if(rear||flat||lookDrag||e.button!==0)return
+ windshield.setPointerCapture(e.pointerId)
+ lookDrag={id:e.pointerId,x:e.clientX,yaw:headYaw,span:Math.min(400,windshield.clientWidth*.42)}
+}
+windshield.onpointermove=e=>{
+ if(e.pointerId!==lookDrag?.id)return
+ const dx=e.clientX-lookDrag.x
+ if(abs(dx)>4||headYaw!==lookDrag.yaw)look(lookDrag.yaw+dx*pi/lookDrag.span)
+}
+windshield.onlostpointercapture=e=>{
+ if(e.pointerId!==lookDrag?.id)return
+ lookDrag=null
+ if(abs(headYaw)<pi/36)look(0)
+}
 $('camera').onclick=()=>{
+ faceFront()
  rear=!rear;document.body.classList.toggle('back',rear)
  $('camera').textContent=rear?'左右镜':'倒车影像';dirty=true
 }
@@ -729,7 +781,8 @@ function setOverview(visible,save=true){
  box.classList.toggle('collapsed',!visible)
  $('map').hidden=!visible
  $('overview').checked=visible
- button.textContent=visible?'隐藏':'显示俯视图'
+ button.textContent=visible?'隐藏':mirrorOnly?'退出盲练，显示俯视图':'显示俯视图'
+ if(demo?.frame)updateTrackKey()
  button.setAttribute('aria-expanded',String(visible))
  if(save){
   try{localStorage.setItem(overviewPreference,String(visible))}catch{}
@@ -737,7 +790,11 @@ function setOverview(visible,save=true){
  dirty=true
 }
 $('overview').onchange=e=>setOverview(e.target.checked)
-$('toggleMap').onclick=()=>setOverview($('map').hidden)
+$('toggleMap').onclick=()=>{
+ const visible=$('map').hidden
+ if(mirrorOnly)practiceMode(false)
+ setOverview(visible)
+}
 try{setOverview(localStorage.getItem(overviewPreference)!=='false',false)}catch{}
 $('slow').onchange=e=>slow=e.target.checked
 for(const [i,id] of ['leftYaw','rightYaw'].entries())$(id).oninput=e=>{mirrorYaw[i]=Number(e.target.value)*pi/180;repaint()}
@@ -764,13 +821,16 @@ $('playTrace').onclick=()=>{
 }
 $('slower').onclick=()=>{rate=rate===1?.5:1;$('slower').textContent=rate+'×'}
 slider.oninput=()=>{stopReplay();review()}
+function updateTrackKey(){
+ $('trackKey').textContent=demo.segments[demo.frame.index].wheel&&!$('map').hidden?'绿 · 内后轮　橙 · 外前角':''
+}
 function showFrame(seconds){
  demo.time=Math.max(0,Math.min(demo.total,seconds))
  if(demo.time>=demo.total)demo.playing=false
  const f=demo.sample(demo.time)
  pose=f.pose;gear=f.gear;turn=f.turn;speed=demo.playing?f.speed:0
  demo.frame=f;dirty=true
- $('trackKey').textContent=demo.segments[f.index].wheel&&!$('map').hidden?'绿 · 内后轮　橙 · 外前角':''
+ updateTrackKey()
  $('progress').textContent=(f.index+1)+' / '+demo.segments.length
  $('showTime').textContent=demo.time.toFixed(1)+' s'
  $('seekShow').value=demo.time
@@ -832,6 +892,7 @@ function launch(id,side,watch=false){
 }
 $('world').addEventListener('webglcontextlost',fallback)
 const enterDrive=homeScreen(launch,()=>{
+ if(!$('exitScreen').hidden)exitScreen()
  if(demo){demo.playing=false;showFrame(demo.time)}
  release();speed=0;invalidateAI();repaint()
  $('mapbox').classList.remove('large')

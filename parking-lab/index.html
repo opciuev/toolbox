@@ -1,23 +1,23 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>泊车练习场</title>
-<link rel="stylesheet" href="style.css?v=studio3"><link rel="stylesheet" href="training.css?v=studio3">
+<link rel="stylesheet" href="style.css?v=drive8"><link rel="stylesheet" href="training.css?v=drive8">
 <body>
 <div id="driving" hidden>
 <header id="driveHeader">
 <a id="homeBtn" href="./">‹ 返回选课</a>
 <span id="driveTitle"></span>
-<div><button id="edit">布置场地</button><button id="ai">AI 讲解</button><button id="reset">重来</button><button id="help" aria-label="操作说明">?</button><button id="finish">结束复盘</button></div></header>
+<div><button id="edit">布置场地</button><button id="ai">AI 讲解</button><button id="reset">重来</button><button id="help" aria-label="操作说明">?</button><button id="fullscreen">全屏</button><button id="finish">结束复盘</button></div></header>
 <div id="showBar" hidden>
 <div class="transport"><button id="demoHome">‹ 选课</button><button id="prevStep">上一步</button><button id="pauseShow">暂停</button><button id="nextStep">下一步</button><button id="showRate">1×</button><button id="take">接手</button><button id="own" class="gold">我来练</button></div>
 <div class="transport"><span id="trackKey"></span><span id="progress"></span><input type="range" min="0" step=".01" value="0" aria-label="示范进度" id="seekShow"><span id="showTime"></span></div>
 </div>
-<main><div id="flatNotice">3D 不可用 · 俯视练习</div>
-<canvas id="world"></canvas><canvas id="rear"></canvas>
+<main><button id="exitScreen" hidden>退出全屏</button><div id="flatNotice">3D 不可用 · 俯视练习</div>
+<canvas id="world" aria-label="驾驶视角，左右拖动转头"></canvas><button id="lookFront" hidden></button><canvas id="rear"></canvas>
 <div id="options"><span id="sessionTitle" hidden></span><select id="scenario" aria-label="练习场景"></select><button id="side">右侧车位 ⇄</button><button id="guide">实时提示 <i></i></button><button id="camera">倒车影像</button><button id="measure">测距</button><button id="assist">辅助</button></div>
 <div class="mirror left"><canvas id="ml"></canvas><small>左后视镜</small></div>
 <div class="mirror right"><canvas id="mr"></canvas><small>右后视镜</small></div>
 
-<footer>
 <div id="mapbox"><canvas id="map"></canvas><small>点空位选目标</small><button id="undo">撤回</button><button id="zoom" aria-label="切换俯视图大小">⛶</button><button id="toggleMap" aria-controls="map" aria-expanded="true">隐藏</button></div>
+<footer>
 <div id="steer">
 <button id="l">❮<small>A</small></button>
 <svg id="wheel" viewBox="-125 -125 250 250">
@@ -33,9 +33,9 @@
 <div id="presets"><button id="fullL">左打满</button><button id="center">回正</button><button id="fullR">右打满</button></div></div>
 <div id="drive"><div id="speed"></div><div id="gears"><button id="reverse">R 倒挡</button><button id="forward">D 前进</button></div>
 <button id="go">按住倒车 <kbd>↓</kbd></button><div id="note">松开即刹车</div></div>
-</footer></main>
-<section id="coach"><div><span id="step"></span></div><h2 id="action"></h2><p id="hint"></p><p id="comment"></p></section></div>
-<dialog><h2>怎么练倒车</h2><p>倒车时，想让车尾向右走，方向盘就往右打。车头会向左摆。向左倒时反过来。</p><p>抓住外圈绕着盘心转，手转多少，方向盘就转多少。也可以按住盘心左右拖动。松手后可以换个位置接着转。按空格回正。俯视图里两条短黄线表示前轮朝向。</p><p>按住 ↓ 倒车，↑ 前进，松开停车。转向和停车都由你控制。实时提示只提供建议，碰撞时会刹停。点撤回可退到上次起步前。</p><p>停车后点左下图选目标。倒库可选中央及左右相邻的空位，侧方可点选框内前后位置。白色虚线框表示目标车身位置。</p><p>倒车线预测车尾两角沿当前方向倒车的轨迹。红、黄、绿横线分别对应后轴倒退约 0.5、1.5、3 米。颜色代表行驶距离，不检测障碍。点倒车影像查看整条线。点「复盘」检查停车位置并回放。</p><p>本模拟车从回正到打满为 1.5 圈。实车转向比、镜面和停车点各异，请在安全场地由教练指导练习。</p><button id="ok">开始练习</button></dialog>
+</footer>
+<section id="coach"><div><span id="step"></span></div><h2 id="action"></h2><p id="hint"></p><p id="comment"></p></section></main></div>
+<dialog><h2>怎么练倒车</h2><p>倒车时，想让车尾向右走，方向盘就往右打。车头会向左摆。向左倒时反过来。</p><p>抓住外圈绕着盘心转，手转多少，方向盘就转多少。也可以按住盘心左右拖动。松手后可以换个位置接着转。按空格回正。左右拖动主画面可从驾驶位转头看两侧和车后，松手保持视角，点「回正视线」看前方。俯视图里两条短黄线表示前轮朝向。</p><p>按住 ↓ 倒车，↑ 前进，松开停车。转向和停车都由你控制。实时提示只提供建议，碰撞时会刹停。点撤回可退到上次起步前。</p><p>停车后点左下图选目标。倒库可选中央及左右相邻的空位，侧方可点选框内前后位置。白色虚线框表示目标车身位置。</p><p>倒车线预测车尾两角沿当前方向倒车的轨迹。红、黄、绿横线分别对应后轴倒退约 0.5、1.5、3 米。颜色代表行驶距离，不检测障碍。点倒车影像查看整条线。点「复盘」检查停车位置并回放。</p><p>本模拟车从回正到打满为 1.5 圈。实车转向比、镜面和停车点各异，请在安全场地由教练指导练习。</p><button id="ok">开始练习</button></dialog>
 <dialog id="settings" aria-labelledby="aiTitle">
 <h2 id="aiTitle">AI 讲解 · DeepSeek</h2>
 <p id="notice" role="status"></p>
@@ -137,4 +137,4 @@
 </section>
 <section id="sandbox" hidden><div class="feature"><div class="art"><canvas id="freeArt" width="1100" height="490"></canvas></div><div class="caption"><h1>自己的停车场</h1><p>从空地开始，摆放车辆、墙体、立柱和花坛。可以自由驾驶，也可以选定车位后练习停车。已保存的布局在编辑器「我的场地」中。</p><select id="environment" aria-label="选择环境"><option value="lot">室外空地</option><option value="garage">地下车库</option><option value="street">路边街景</option></select><div class="quick"><button id="bay">倒车入库</button><button id="parallel">侧方停车</button></div><button class="start" id="createLot">布置场地 <span>→</span></button><button id="driveFree">直接自由驾驶</button></div></div></section>
 </div></section>
-<script src="game.js?v=studio3"></script></body></html>
+<script src="game.js?v=drive8"></script></body></html>

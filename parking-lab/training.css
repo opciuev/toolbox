@@ -83,7 +83,7 @@
 .blindLabel input{accent-color:var(--mint);width:18px;height:18px;margin:0}
 #guess label{justify-content:space-between}
 #guess select,#guess input{width:53%;padding:9px;border-radius:8px;font-size:16px;user-select:text}
-#guess [hidden],.blind :is(#camera,#guide,#toggleMap){display:none}
+#guess [hidden],.blind :is(#camera,#guide){display:none}
 #measured{white-space:pre-line;color:#88e3cf}
 #guess button{font-size:14px;padding:10px}
 @media(max-width:520px){#options button,#scenario{font-size:11px;padding:4px 2px}#scenario{max-width:23%}}
@@ -96,7 +96,7 @@
 .launch{display:grid;grid-template-columns:1fr 1.25fr;gap:10px;margin-top:14px}
 .launch .start{margin:0}
 #watch{color:var(--mint);background:#214741;font-size:16px}
-.showing header,.showing :is(#options,#toggleMap,#undo){display:none}
+.showing header,.showing :is(#options,#undo){display:none}
 .showing :is(#steer,#drive,#map){pointer-events:none}
 #showBar{height:var(--head);padding:4px 3%;background:#151f2c}
 .showing{--head:82px}
@@ -221,4 +221,89 @@ body:not(.showing){--head:62px}
  #studio #palette h4:nth-of-type(-n+2){grid-column:span 2;grid-row:1}
  #studio #drawer .fields{grid-template-columns:repeat(4,1fr)}
  #studio #samples{grid-template-columns:repeat(3,1fr)}
+}
+
+/* Keep the overhead-only fallback clear for selecting parking spaces. */
+.flat main{overflow:visible}
+.flat #coach{position:absolute;top:100%;width:100%}
+body:not(.flat){--band:0px}
+body:not(.flat) #coach{
+ position:absolute;top:8px;right:2%;width:fit-content;max-width:29%;
+ height:auto;max-height:27%;display:block;padding:8px 12px;
+ border:1px solid #ffffff24;border-radius:12px;background:#0b1626dc;
+ box-shadow:0 3px 12px #07132030;overscroll-behavior:contain
+}
+#coach h2{white-space:normal;line-height:1.3}
+#coach p{margin:0;text-wrap:pretty}
+#coach #hint{border:0;padding:0}
+#coach p:not(:empty){margin-top:3px}
+#coach div{font-size:11px}
+#coach button{min-height:30px}
+body:not(.flat) #mapbox:not(.large){left:2%;top:1%;width:27%;height:27%;border:1px solid #ffffff52;border-radius:13px;box-shadow:0 3px 10px #0004}
+body:not(.flat) #mapbox.collapsed{border:none;box-shadow:none;align-content:flex-start;justify-content:flex-start}
+body:not(.flat) #options{max-width:39%;overflow-x:auto;touch-action:pan-x}
+#options>*{flex-shrink:0;touch-action:pan-x}
+body:not(.flat) footer{
+ background:linear-gradient(transparent,#08132488 28%,#081324d9 95%);
+ box-shadow:none;border:0;border-radius:0;height:42%
+}
+body:not(.flat) #steer{left:21%;top:auto;bottom:46px;--w:min(24vw,calc((var(--safeH) - var(--head)) * .43 - 50px))}
+body:not(.flat) #drive{right:3%;width:32%;height:90%;top:auto;bottom:3%;gap:6px}
+#speed{text-shadow:0 1px 4px #000}
+body:not(.flat) #gears button{min-height:40px;font-size:16px}
+body:not(.flat) #go{font-size:21px;min-height:56px;height:38%;padding:0;border-radius:18px}
+#presets button,#l,#r{background-color:#152234e6}
+#presets .suggest{background-color:var(--gold)}
+@media(orientation:landscape) and (max-height:560px){
+ body:not(.flat) #coach{top:4px;max-height:26%;padding:5px 8px;border-radius:9px}
+ #coach h2,#coach #hint{display:inline}
+ #coach #hint:not(:empty){margin-left:8px}
+ body:not(.flat) .mirror:not(.enlarged){top:30%;height:28%}
+ body:not(.flat) #steer{bottom:31px;--w:min(21vw,calc((var(--safeH) - var(--head)) * .42 - 33px))}
+ #l,#r{width:29%;top:35%}
+ body:not(.flat) #drive{height:96%;gap:3px}
+ body:not(.flat) #gears button{min-height:30px;font-size:14px}
+ body:not(.flat) #go{min-height:38px;font-size:17px}
+}
+@media(max-aspect-ratio:1/1){
+ body:not(.flat) #mapbox:not(.large){top:1%;width:42%;height:18%}
+ body:not(.flat) #options{left:auto;right:2%;transform:none;width:52%;max-width:52%;display:grid;grid-template-columns:1fr 1fr;gap:1px;padding:2px}
+ body.showing:not(.flat) #options{display:none}
+ #options button,#options #scenario{min-height:31px;max-width:100%;padding:2px;font-size:12px}
+ #options i{display:none}
+ body:not(.flat) #coach{top:calc(1% + 72px);max-width:52%;max-height:calc(30% - 76px);padding:6px 9px}
+ body:not(.flat,.immersive,.showing) #options:has(#side:not([hidden]))~#coach{top:calc(1% + 104px);max-height:calc(31% - 110px)}
+ body.showing:not(.flat) #coach{top:1%;max-height:21%}
+ #coach h2{font-size:14px}
+ body:not(.flat) .mirror:not(.enlarged){top:35%;height:18%}
+ body:not(.flat) footer{height:45%}
+ body:not(.flat) #steer{left:31%;bottom:62px;--w:min(56vw,calc((var(--safeH) - var(--head)) * .45 - 70px))}
+ body:not(.flat) #drive{right:3%;bottom:62px;height:var(--pedals);--pedals:min(56vw,calc((var(--safeH) - var(--head)) * .45 - 70px));width:36%;gap:7px}
+ body:not(.flat) #gears{padding:2px}
+ body:not(.flat) #gears button{font-size:14px}
+ body:not(.flat) #go{height:48%;font-size:19px}
+ body:not(.flat) #go kbd{display:none}
+ body:not(.flat) #presets{top:calc(100% + 10px);left:calc(50% + 19vw);width:57vw;gap:4px}
+ body:not(.flat) #presets button{height:44px;font-size:13px}
+ body:not(.flat) :is(#l,#r){top:calc(100% + 10px);height:44px;width:18vw;left:calc(50% - 29vw);font-size:14px}
+ body:not(.flat) #r{left:calc(50% + 49vw)}
+ body:not(.flat) #steer small{display:inline;font-size:11px}
+}
+#world{cursor:grab;touch-action:none}
+#world:active{cursor:grabbing}
+footer{pointer-events:none}
+#drive,#steer{pointer-events:auto}
+.looking .mirror{visibility:hidden}
+#lookFront{position:absolute;bottom:46%;left:50%;transform:translateX(-50%);background:#0a1828e6;color:#9ef0db;border:1px solid #a8efd666;z-index:2;white-space:nowrap}
+#fullscreen,#exitScreen{color:#a4efdd;background:#193b3c}
+body.immersive:not(.showing){--head:0px}
+body.immersive #driveHeader,body.immersive:not(.flat) #options,body.immersive.flat #options{display:none}
+#exitScreen{position:absolute;right:2%;top:5px;z-index:2;font-size:13px;min-height:36px;padding:6px 11px}
+body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
+@media(max-width:415px){
+ #driveHeader{gap:3px;padding:0 1%}
+ #driveHeader div{gap:3px}
+ #driveHeader div button{padding:5px 4px}
+ #driveHeader #help{width:27px}
+ #homeBtn{padding:0 5px;font-size:12px}
 }
