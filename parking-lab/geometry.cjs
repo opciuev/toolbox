@@ -167,10 +167,10 @@ assert.equal(new Set(sequence).size,26)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
 {
  const {parseSummary,legacyPoints}=moduleFor('review.js')
- const point={start:5,end:8,issue:'反复打死',fix:'观察间距'}
+ const point={start:5,end:8,issue:'反复打死',look:'看右侧',action:'回正',until:'平行时停',fix:'看右侧 · 回正 · 平行时停'}
  const parse=points=>parseSummary(JSON.stringify({score:72,next:'练习',points}),65)
  assert.deepEqual(parse([point]).points,[point])
- for(const bad of [{start:0},{end:66},{end:4},{start:2.5},{fix:''}])assert.throws(()=>parse([{...point,...bad}]))
+ for(const bad of [{start:0},{end:66},{end:4},{start:2.5},{action:''}])assert.throws(()=>parse([{...point,...bad}]))
  assert.throws(()=>parse([point,point]))
  assert.deepEqual(legacyPoints('1. 步骤5-8：转向。改法：看间距。\n2. 步骤14–18：换挡。\n3. 步骤62-65：回正。',65).map(p=>[p.start,p.end]),[[5,8],[14,18],[62,65]])
 }
@@ -209,3 +209,23 @@ for(const [id,segment] of [[0,0],[1,0],[5,0],[6,1],[10,0],[11,1],[12,0],[22,0],[
 }
 console.log('Both orientations passed clearance and 35 cm timing tests')
 assert.equal(measure({x:0,z:10,t:0},[obj('wall',1.3,4,0,.2,24)])[0].direction,'右')
+{
+ const {cornerGuide,cornerStatus,routeFacts,eye}=moduleFor('coaching.js')
+ for(const side of [-1,1]){
+  const {items,path}=course(10,false,side)
+  const g=cornerGuide(items,10),p=axle(items.find(o=>o.kind==='ego'))
+  assert.equal(g.hand,side===1?'右':'左')
+  assert.match(g.look,/40厘米/)
+  assert.match(g.setup,/33厘米/)
+  assert(Math.abs(world(g.turn,eye.x,eye.z).z-g.corner.z-.4)<.0001)
+  assert.match(cornerStatus(g,g.turn),/到打方向/)
+  assert.match(cornerStatus(g,g.out),/平行/)
+  assert.match(cornerStatus(g,{...g.turn,x:g.turn.x+.5}),/偏离/)
+  assert(Math.abs(g.turn.z-advance(p,-path[0].len,0).z)<1e-8)
+  assert.equal(routeFacts(items,p,path)[1].结束参照,'车身与目标方向平行')
+  assert(inside(advance(g.out,-path[2].len,0),goalFor(items)))
+  const old=items.map(o=>o.kind==='wall'&&o.h>o.w&&Math.abs(o.x)<3?{...o,h:11}:o)
+  assert.match(cornerGuide(old,null,'直角转弯 · 90°').look,/刚过.*10厘米/)
+ }
+ console.log('Driver eye, turn and unwind markers passed in both directions')
+}

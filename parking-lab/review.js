@@ -1,3 +1,4 @@
+import {cornerFacts,cornerGuide,cornerStatus,routeFacts} from './coaching'
 import {center,edges,world,local,goalFor,solid,names} from './lot'
 import {inside,offset} from './planner'
 const abs=Math.abs,cm=v=>Math.round(v*100),gear=g=>g>0?'倒车':'前进'
@@ -122,9 +123,10 @@ export function parseSummary(text,count){
  if(!data||!Number.isInteger(data.score)||data.score<0||data.score>100||
     !validText(data.next,160)||!Array.isArray(data.points)||data.points.length>3||
     !data.points.every(p=>p&&step(p.start)&&step(p.end)&&p.start<=p.end&&
-      validText(p.issue,60)&&validText(p.fix,120))||
+      validText(p.issue,40)&&[p.look,p.action,p.until].every(v=>validText(v,80)))||
     new Set(data.points.map(p=>p.start)).size!==data.points.length)
   throw Error('AI 点评格式或步号有误，请重试')
+ for(const p of data.points)p.fix=[p.look,p.action,p.until].join(' · ')
  return data
 }
 export function legacyPoints(text,count){
@@ -146,6 +148,12 @@ export async function askCoach(key,r,signal,details=evidence(r),batch){
   data.仅点评步号=data.操作.slice(batch.from,batch.end).map(row=>row[0])
   data.操作=data.操作.slice(Math.max(0,batch.from-4),batch.end+4)
  }
+ const g=cornerGuide(r.items,r.lessonId,r.name)
+ data.本车示范路线=routeFacts(r.items,r.frames[0]?.pose,r.reference)
+ if(g){
+  data.直角弯点位=cornerFacts(g)
+  data.各步与示范对照=data.操作.map(([number])=>[number,cornerStatus(g,r.frames[r.events[number-1].index].pose)])
+ }
  const content=JSON.stringify(data)
  if(content.length>50000)throw Error('记录过长，已保留完整的本地逐步复盘。')
  const response=await fetch('https://api.deepseek.com/chat/completions',{
@@ -153,9 +161,9 @@ export async function askCoach(key,r,signal,details=evidence(r),batch){
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
   body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},response_format:{type:'json_object'},max_tokens:batch?3000:1400,messages:[
    {role:'system',content:(batch?
-    '你是中文模拟驾驶教练。对字段“仅点评步号”指定的每一步分别给出判断、依据和下一次具体改法，合理操作也说清应保持什么。结合前后操作说明停车或换挡是否必要，不能仅凭次数扣分。每步不超过90字。严格返回 JSON 对象，键为十进制步号，值为中文点评字符串，不合并或遗漏，不输出其他内容。':
-    '你是中文模拟驾驶教练。仅返回 JSON，结构示例 {"score":82,"points":[{"start":5,"end":8,"issue":"连续反打","fix":"先观察左右余量，再决定是否回正"}],"next":"下次先练摆正再倒入"}。不要照抄示例。score 为0到100整数，未入位最高59，碰撞最高39。points 最多3段，首段是有依据的最关键失误，区分起因和后续补救。start 是应重练的动作开始步号，end 是最后一步，均取实际整数步号，单步两者相同，没有依据则空数组。issue 用12字内点出问题，fix 用40字内结合位置给具体改法，next 用30字内概括下一次练什么。')+
-    '引用步号、相对位置和后续变化或间距，区分打方向时机与幅度。只在时机字段明确早晚时才说相对参考点早晚，不推断必然因果。依据不足就说明，原地转向结合后续行驶分析。路线仅供参考，允许多种合理走法，不编造距离或观察动作，不把模拟参数当作实车标准。转向先说向左或向右，再用阿拉伯数字说明转动量，例如向右打 0.75 圈。'},
+    '你是坐在副驾的老司机，直接跟新手说话。对字段“仅点评步号”指定的每一步分别给出判断、依据和下一次具体改法，合理操作也说清应保持什么。结合前后操作说明停车或换挡是否必要，不能仅凭次数扣分。每步用短句说清看哪儿、怎么动、到哪儿停，最多55字。严格返回 JSON 对象，键为十进制步号，值为中文点评字符串，不合并或遗漏，不输出其他内容。':
+    '你是坐在副驾的老司机，直接跟新手说话。仅返回 JSON，结构示例 {"score":82,"points":[{"start":5,"end":8,"issue":"打早了","look":"看右侧墙角","action":"先摆直车身","until":"停下确认右后轮的空隙"}],"next":"下次先练摆正再倒入"}。不要照抄示例。score 为0到100整数，未入位最高59，碰撞最高39。points 最多3段，首段是有依据的最关键失误，区分起因和后续补救。start 是应重练的动作开始步号，end 是最后一步，均取实际整数步号，单步两者相同，没有依据则空数组。issue 最多12字说清问题，look 只说看哪边、什么物体、与身体哪里对齐，action 只说此时挡位和方向盘怎么打，until 只说何时停车、回正或换向。每项一句，最多30字。不要说“此时应”“避免过早”“调整时机”，直接说动作。next 用20字内说下次只练什么。')+
+    '用日常口语，不写术语或长段推理，不重复步号。给出能照做的参照，优先使用直角弯点位和本车示范路线。示范段号不是操作步号，先核对车位、车头朝向、档位和前后动作。参考距离是沿车身方向量的。已经偏离就先停下重新观察，不能强行套用示范，不承诺一把进。不得把“车头指向车位”当作回正依据。没有可靠点位就直接说看哪两处间距。只在时机字段明确早晚时才说相对参考点早晚，不推断必然因果。依据不足就说明，原地转向结合后续行驶分析。路线仅供参考，允许多种合理走法，不编造距离或观察动作，不把模拟参数当作实车标准。打到头说左打死或右打死，回正直接说回正，其他转动量用数字圈数。'},
    {role:'user',content}]})
  })
  if(!response.ok)throw Error(({'401':'密钥无效','402':'余额不足','429':'请求频繁'})[response.status]||'服务暂不可用')

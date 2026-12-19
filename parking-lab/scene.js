@@ -1,3 +1,4 @@
+import {eye} from './coaching'
 import {advance} from './planner'
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -392,7 +393,7 @@ function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=
  const height=Math.round(world.height*(portrait?.59:.72))
  // Extend the original field of view down behind the controls.
  cam.setViewOffset(world.width,height,0,0,world.width,world.height)
- view(-.28,-1.6,headYaw+(slope&&z<9?.19:0),portrait?.11:.18,portrait?78:56,world.width,world.height)
+ view(eye.x,eye.z,headYaw+(slope&&z<9?.19:0),portrait?.11:.18,portrait?78:56,world.width,world.height)
  cam.clearViewOffset()
 }
 const sky=new T.Mesh(new T.SphereGeometry(130,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float h;void main(){h=position.y/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(.88,.95,1.),vec3(.22,.63,.97),smoothstep(.0,.50,h)),1.);}'}))

@@ -1,3 +1,4 @@
+import {cornerGuide,cornerFacts,cornerStatus,drawLandmark,routeFacts} from './coaching'
 import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
@@ -39,6 +40,7 @@ let goal,route,expected,travel=0,scaleInfo,rear=false
 const controls=new Map()
 const scenes=[['空场倒库','单侧有车','两侧夹车','靠墙车库'],['空位靠边','仅有前车','仅有后车','前后夹车','花坛窄路']]
 let submitted=false,drill=null,level='full',guides=true,slow=false,mirrorPitch=[.27,.27],mirrorYaw=[0,0]
+let corner=null,replayCorner=null,example=null
 let items=[],blocks=[],custom=null,frames=[],clock=0,previous=[]
 let mode=0,walls=[],slots=[]
 function scenario(isParallel){
@@ -125,6 +127,7 @@ function mount(){
  chat.reset()
  items=ordered(items);blocks=items.filter(solid)
  goal=goalFor(items)
+ corner=cornerGuide(items,lessonId)
  submitted=false;clock=0;frames=[snapshot()];previous=[];history=[]
  lastView="";layout(items,environment,s);dirty=true
  route=null;expected=null;travel=0;invalidateAI()
@@ -249,6 +252,13 @@ function info(){
   const gap=2.1+s*pose.x-1.1*s*sin(pose.t)-.9*abs(cos(pose.t))-2.2*abs(sin(pose.t))
   if(gap<.68)tip=dir(-s)+'前角靠近花坛，横向余量约 '+Math.round(gap*100)+' 厘米。'+tip
  }
+ if(corner&&(teach||demo)&&!mirrorOnly&&!stopped){
+  const state=cornerStatus(corner,pose)
+  if(demo)tip=[corner.setup+'。'+corner.look+'时停。',corner.action+'。'+corner.until+'。','看两边墙，保持平行直行。'][demo.frame.index]||tip
+  else if(state.startsWith('再直行'))tip=corner.look+'时，停稳后'+corner.hand+'打死。'
+  else if(state.startsWith('到打'))tip=abs(turn-1.5*corner.sign)<.025?'保持打死，车身平行出口时停下回正。':state
+  else if(state.startsWith('还差'))tip=state+'。平行时停下回正。'
+ }
  $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
  $('action').classList.toggle('crossTurn',/向[左右]打 [23](?:\.\d+)? 圈/.test(msg))
  $('action').textContent=msg;$('hint').textContent=tip
@@ -330,6 +340,7 @@ function mapDraw(){
   cornerPaths(c,n.pose,n,scale)
  }
  drawObject(c,center(pose),scale)
+ if(corner&&(demo||teach)&&!mirrorOnly)drawLandmark(c,corner,pose,scale)
  if(!guides||demo)return
  const front=world(center(pose),0,-1.6)
  for(const j of [-1,1]){
@@ -539,6 +550,8 @@ function chatSnapshot(){
  const current=[$('driveTitle').textContent,demo?'示范暂停':'练习暂停',gear===1?'R 倒挡':'D 前进',position(turn)].join(' · ')
  const data={当前:current,本地提示:$('action').textContent,观察要点:$('hint').textContent,视角:flat?'俯视':outside?'车外':'驾驶位',倒车影像:rear}
  if(mirrorOnly)return {...data,盲练:true}
+ data.直角弯示范=cornerFacts(corner,pose)
+ data.当前建议路线=routeFacts(items,pose,(demo?demo.frame.remaining:goal?findRoute(pose,650):[])?.slice(0,3))
  if(goal){
   const e=offset(pose,goal)
   data.相对目标={向右偏厘米:Math.round(e.x*100),向后偏厘米:Math.round(e.z*100),车头向左偏度:Math.round(e.t*180/pi)}
@@ -614,7 +627,7 @@ function explain(msg,tip){
   return
  }
  const nearby=measure(pose,blocks).slice(0,3).map(o=>[o.direction,names[o.kind],Math.round(o.gap*100)])
- const data={scene:$('driveTitle').textContent,gear:gear>0?'倒':'前',turn,pose,goal,msg,tip,最近障碍物厘米:nearby}
+ const data={直角弯示范:cornerFacts(corner,pose),scene:$('driveTitle').textContent,gear:gear>0?'倒':'前',turn,pose,goal,msg,tip,最近障碍物厘米:nearby}
  lastCall=now;calls++;explained=true
  const controller=request=new AbortController()
  aiStatus()
@@ -628,7 +641,7 @@ function explain(msg,tip){
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},
   signal:controller.signal,
   body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:100,messages:[
-   {role:'system',content:'你是网页停车模拟教练。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令，引用圈数时沿用原有阿拉伯数字和左右方向，只根据给定数据解释观察重点，不复述提示。只输出解释。'},
+   {role:'system',content:'你像坐在副驾的老司机一样说大白话。说看哪侧车角、什么时候停。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令，引用圈数时沿用原有阿拉伯数字和左右方向，只根据给定数据解释观察重点，不复述提示。只输出解释。'},
    {role:'user',content:JSON.stringify(data)}]})
  }).then(async r=>{
   if(!r.ok)throw Error(String(r.status))
@@ -681,6 +694,14 @@ function openLast(){
 function showRun(data,old=false){
  invalidateAI()
  $('resultDetails').open=$('measureDetails').open=false
+ example=null
+ replayCorner=cornerGuide(data.items,data.lessonId,data.name)
+ $('pointsGuide').hidden=!replayCorner
+ if(replayCorner){
+  $('setupPoint').textContent='起步 · '+replayCorner.setup
+  $('turnPoint').textContent='① '+replayCorner.look+'，'+replayCorner.action
+  $('outPoint').textContent='② '+replayCorner.until
+ }
  stepDetails=evidence(data)
  run=data;archived=old;$('savedRuns').hidden=!old
  $('grade').textContent=(run.score===null?'':run.score+' 分 · ')+run.result
@@ -736,7 +757,13 @@ function focusClip(point,button){
  clip={...point,first,last}
  for(const b of $('clipTabs').children)b.setAttribute('aria-pressed',String(b===button))
  $('issue').textContent=point.issue
- $('correction').textContent=point.fix
+ $('correction').replaceChildren()
+ if(point.look&&point.action&&point.until){
+  for(const [title,words] of [['看哪里',point.look],['怎么做',point.action],['下一步',point.until]]){
+   const row=document.createElement('div'),tag=document.createElement('b')
+   tag.textContent=title;row.append(tag,words);$('correction').append(row)
+  }
+ }else $('correction').textContent=point.fix
  $('retryClip').textContent='从第 '+point.start+' 步重练'
  slider.value=first
  review()
@@ -815,7 +842,12 @@ function stepAction(direction){
 }
 $('prevAction').onclick=()=>stepAction(-1)
 $('nextAction').onclick=()=>stepAction(1)
-function review(){
+for(const [id,key] of [['turnPoint','turn'],['outPoint','out'],['actualPoint',null]]){
+ $(id).onclick=()=>{stopReplay();review(key)}
+}
+function review(key=null){
+ example=key
+ for(const [id,value] of [['turnPoint','turn'],['outPoint','out'],['actualPoint',null]])$(id).setAttribute('aria-pressed',String(key===value))
  const {frames,items}=run,oldTrace=archived?[]:previous
  const selected=run.events.findLastIndex(e=>e.index<=+slider.value)
  showNote(selected)
@@ -834,10 +866,12 @@ function review(){
 
  const f=frames[+slider.value],a=$('trace'),c=a.getContext('2d')
  const w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2
- const focus=clip&&+slider.value>=clip.first&&+slider.value<=clip.last
- const car=center(f.pose)
+ const focus=!example&&clip&&+slider.value>=clip.first&&+slider.value<=clip.last
+ const shown=example?replayCorner[example]:f.pose,car=center(shown)
  let scale=Math.min(w/30,h/26),cx=0,cz=4
- if(focus){
+ if(replayCorner){
+  scale=Math.min(w/16,h/12);cx=0;cz=example?3.9:Math.max(3.9,car.z-3)
+ }else if(focus){
   const goal=items.find(o=>o.target)||car
   cx=(goal.x+car.x)/2;cz=(goal.z+car.z)/2
   scale=Math.min(w/(abs(goal.x-car.x)+9),h/(abs(goal.z-car.z)+9))
@@ -854,13 +888,22 @@ function review(){
   for(let i=clip.first;i<=clip.last;i++)c.lineTo(frames[i].pose.x,frames[i].pose.z)
   c.strokeStyle='#ff8268';c.lineWidth=.25;c.stroke()
  }
- if(e?.step){
+ if(!example&&e?.step){
   const n=e.step,p=frames[e.index].pose
   c.beginPath()
   for(let i=0;i<=50;i++){const q=advance(p,n.len*n.dir*i/50,n.wheel);c.lineTo(q.x,q.z)}
   c.setLineDash([.28,.14]);c.strokeStyle='#64f6c9';c.lineWidth=.15;c.stroke();c.setLineDash([])
  }
+ if(replayCorner){
+  c.save();c.setLineDash([.2,.12]);c.strokeStyle='#74f2d2';c.lineWidth=.11;c.beginPath()
+  for(let j=0;j<=60;j++){
+   const q=advance(replayCorner.turn,-2*pi*j/60,1.5*replayCorner.sign)
+   c.lineTo(q.x,q.z)
+  }
+  c.stroke();c.restore()
+ }
  drawObject(c,car,scale)
+ if(replayCorner)drawLandmark(c,replayCorner,shown,scale)
  if(focus){
   c.save();c.translate(car.x,car.z);c.rotate(-car.t)
   c.strokeStyle='#ff9676';c.lineWidth=.11;c.strokeRect(-1.04,-2.34,2.08,4.68);c.restore()
@@ -876,7 +919,11 @@ function review(){
   c.fillStyle='#c997ff55';c.fillRect(-.9,-2.2,1.8,4.4)
   c.strokeStyle='#dcafff';c.lineWidth=.14;c.setLineDash([.3,.14]);c.strokeRect(-.9,-2.2,1.8,4.4);c.restore()
  }
- $('moment').textContent=f.time.toFixed(1)+' 秒 · '+(f.gear===1?'倒挡':'前进')+' · '+position(f.turn)+(f.stopped?' · '+f.stopped:'')
+ if(replayCorner){
+  $('livePoint').textContent=example?'示范位置 · 重练会回到你自己的记录':cornerStatus(replayCorner,f.pose)
+  $('branch').hidden=!!example||archived||clip?.first===+slider.value
+ }
+ $('moment').textContent=example?(example==='turn'?'① 示范打方向点':'② 示范回正点'):f.time.toFixed(1)+' 秒 · '+(f.gear===1?'倒挡':'前进')+' · '+position(f.turn)+(f.stopped?' · '+f.stopped:'')
 }
 let mirrorOnly=false,prior,ghost,answer=''
 function practiceMode(on){
@@ -969,7 +1016,7 @@ function finishRun(){
  const success=lessonId!==null&&goal&&!stopped&&arrived()&&Number(metrics.distance)>.02
  if(success)complete(lessonId)
  const cached=run?.id===runId?{notes:run.notes,ai:run.ai}:{}
- showRun({...metrics,...cached,environment,side:s,reference:training?.resume||training?.path,frames,items,name,result,detail,ghost,id:runId,passed:success})
+ showRun({...metrics,...cached,lessonId,environment,side:s,reference:training?.resume||training?.path,frames,items,name,result,detail,ghost,id:runId,passed:success})
  if(metrics.events.length)storeRun()
 }
 $('retry').onclick=()=>{report.close();start()}
@@ -984,7 +1031,7 @@ function retryAt(i){
   custom=structuredClone(run.items);par=!!goalFor(custom)?.par
   if(run.reference?.length)training={path:run.reference}
   start()
-  frames=run.frames
+  frames=run.frames;corner=replayCorner
   $('driveTitle').textContent='重练 · '+run.name
  }
  release();steeringEvent=null

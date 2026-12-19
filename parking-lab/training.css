@@ -411,3 +411,14 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #report summary{cursor:pointer;padding:4px 0}
 #report #measureText{line-height:1.6}
 #report #counts{font-size:12px;color:#b3c5d7}
+#report #correction div{display:flex;gap:10px;margin-top:4px;line-height:1.45}
+#correction b{flex:none;color:var(--mint);font-weight:600}
+#pointsGuide{font-size:13px;background:#17293b;border-radius:12px;padding:10px;margin-top:6px}
+#setupPoint{color:#c3d3df}
+#report #pointsGuide>button{display:block;white-space:normal;text-align:left;width:100%;margin-top:6px;line-height:1.4}
+#pointsGuide button[aria-pressed=true]{background:#205149;color:var(--mint)}
+.pointLegend{display:flex;align-items:center;gap:12px;margin-top:6px;color:#ffca56}
+.pointLegend span:first-of-type{color:#6cffe5}
+#report #livePoint{color:var(--mint);margin-bottom:0}
+#chatLog .guideRow{display:flex;gap:10px;margin:5px 0}
+#chatLog .guideRow b{color:#86efd1;flex:0 0 4em}

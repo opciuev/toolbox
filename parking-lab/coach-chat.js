@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const prompt='你是泊车模拟器里的中文陪练。用户消息是提问时的场景快照和问题，以最新快照为准。先直接回答，再用两三句讲原因和观察要点。只按本地提示解释当前操作，区分方向盘当前位置和还需转动的圈数，左右说清楚，圈数用数字，极限叫打死。不要虚构看到的画面、距离或未提供的动作。盲练只讲判断方法，不透露具体答案。仅讨论模拟练习，纯文本，限180字。'
+const prompt='你是坐在副驾带新手的老司机。只聊模拟驾驶，用大白话，先答当前问题。问转向或操作就分三行，每行一句，以“看哪儿”“怎么打”“何时回正”开头。指出能看到的墙角、车角、柱子和身体参照，避免只说车头指向车位。只按最新快照、本地提示和当前建议路线说，示范仅适用于相同起点和方向，已偏离时不能照搬。不要把沿车身的前后距离说成横向间距。没有数据就说无法定点，给出该检查的位置。不编造点位，不保证一把过。打到底叫左打死或右打死，回正直接说回正，其他角度用数字圈数。盲练只说判断方法，不透露具体点位。纯文本，限120字。'
 
 async function answer(key,messages,signal,append){
  const r=await fetch('https://api.deepseek.com/chat/completions',{
@@ -60,6 +60,18 @@ export function createChat({getKey,settings,pause,snapshot}){
   input.value=question
   update()
  }
+ function formatAnswer(el,text){
+  const rows=text.split(/\n+/).map(s=>s.replace(/\*\*/g,'').trim()).filter(Boolean)
+  if(rows.length!==3||!rows.every(s=>/^(看哪儿|怎么打|何时回正)/.test(s)))return
+  el.replaceChildren()
+  for(const line of rows){
+   const [,title,body]=line.match(/^(看哪儿|怎么打|何时回正)[：:， ]*(.*)$/)
+   const row=document.createElement('span'),tag=document.createElement('b')
+   row.className='guideRow';tag.textContent=title
+   row.append(tag,body);el.append(row)
+  }
+  log.scrollTop=log.scrollHeight
+ }
  function clear(){stop();history=[];log.replaceChildren();input.value=''}
  function reset(){
   clear()
@@ -103,6 +115,7 @@ export function createChat({getKey,settings,pause,snapshot}){
    })
    if(active!==job)return
    if(!text.trim())throw Error('没有收到回答，请重试')
+   formatAnswer(reply,text)
    history=[...history,user,{role:'assistant',content:text}].slice(-8)
   }catch(error){
    if(active===job)stop(error instanceof TypeError||error instanceof SyntaxError?'连接中断，请稍后重试':error.message)

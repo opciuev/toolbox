@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>泊车练习场</title>
-<link rel="stylesheet" href="style.css?v=chat21"><link rel="stylesheet" href="training.css?v=alley25">
+<link rel="stylesheet" href="style.css?v=chat21"><link rel="stylesheet" href="training.css?v=coach26">
 <body>
 <div id="driving" hidden>
 <header id="driveHeader">
@@ -55,7 +55,7 @@
 <div class="chatHead"><b id="chatTitle">问 AI 教练</b><button id="chatKey">配置密钥</button><button id="chatClear">清空</button><button id="chatBack" autofocus>返回练习</button></div>
 <div id="chatScene"></div>
 <div id="chatLog" role="log" aria-label="本轮对话"></div>
-<div id="quickQuestions"><button>现在该看哪里？</button><button>为什么这样打？</button><button>刚才错在哪？</button></div>
+<div id="quickQuestions"><button>看哪儿打方向，何时回正？</button><button>为什么这样打？</button><button>刚才错在哪？</button></div>
 <form id="askForm"><input id="question" aria-label="向教练提问" maxlength="600" autocomplete="off" placeholder="输入问题，也可以接着追问…" enterkeyhint="send"><button id="sendQuestion" type="submit">发送</button></form>
 <div id="chatPrivacy"></div>
 </dialog>
@@ -100,9 +100,13 @@
 <div class="film"><section id="aiMap" hidden>
 <div class="clipHead"><b id="aiScore"></b><div id="clipTabs"></div></div>
 <p id="aiResult"></p>
-<div id="clipInfo"><strong id="issue"></strong><span id="correction"></span>
+<div id="clipInfo"><strong id="issue"></strong><div id="correction"></div>
 <div><button id="playClip">▶ 只看这段</button> <button id="retryClip" class="gold"></button></div></div>
 </section><canvas id="trace"></canvas>
+<div id="pointsGuide" hidden>
+<div id="setupPoint"></div><button id="turnPoint"></button><button id="outPoint"></button>
+<div class="pointLegend"><button id="actualPoint">看我的车</button> <span>● 驾驶员</span> <span>● 内墙角</span></div>
+<p id="livePoint"></p></div>
 <div class="transport"><button id="playTrace">播放</button><input id="timeline" aria-label="回放进度" type="range" min="0" value="0"><button id="slower">1×</button></div>
 <p id="moment"></p><details id="fullSummary" hidden><summary>完整 AI 点评</summary><p id="judgement"></p></details>
 <div class="tools"><button id="branch" class="gold">从此处重试</button><button id="retry">重来</button><button id="nextLesson" hidden>下一课</button></div>
@@ -168,4 +172,4 @@
 </section>
 <section id="sandbox" hidden><div class="feature"><div class="art"><canvas id="freeArt" width="1100" height="490"></canvas></div><div class="caption"><h1>自己的停车场</h1><p>从空地开始，摆放车辆、墙体、立柱和花坛。可以自由驾驶，也可以选定车位后练习停车。已保存的布局在编辑器「我的场地」中。</p><select id="environment" aria-label="选择环境"><option value="lot">室外空地</option><option value="garage">地下车库</option><option value="street">路边街景</option></select><div class="quick"><button id="bay">倒车入库</button><button id="parallel">侧方停车</button></div><button class="start" id="createLot">布置场地 <span>→</span></button><button id="driveFree">直接自由驾驶</button></div></div></section>
 </div></section>
-<script src="game.js?v=alley25"></script></body></html>
+<script src="game.js?v=coach26"></script></body></html>
