@@ -1,15 +1,14 @@
 // Positions are measured from centre. A change can span both locks (three turns).
-const quarters=['','四分之一圈','半圈','四分之三圈','一圈','一圈又四分之一','一圈半','一圈又四分之三','两圈','两圈又四分之一','两圈半','两圈又四分之三','三圈']
+const halfTurns=['','半圈','一圈','一圈半','两圈','两圈半','三圈']
 const side=n=>n>0?'右':'左'
 export function amount(n){
- const degrees=Math.round(Math.abs(n)*360)
- if(!degrees)return '不到一度'
- const q=Math.round(degrees/90)
- if(degrees%90===0)return quarters[q]
- if(q===0)return degrees+'°'
- if(Math.abs(degrees-q*90)<=10)return '约'+quarters[q]
- const base=Math.floor(degrees/90)
- return base?quarters[base]+'再加'+degrees%90+'°':degrees+'°'
+ const turns=Math.abs(n)
+ const base=Math.floor(turns*2)
+ const extra=turns-base/2
+ if(extra<.001&&base)return halfTurns[base]
+ if(extra>.4)return '接近'+halfTurns[base+1]
+ if(!base)return extra<.15?'一点':'小半圈'
+ return halfTurns[base]+'多一点'
 }
 export function position(n){
  return n?side(n)+'打'+amount(n):'已回正'

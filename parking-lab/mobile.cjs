@@ -28,10 +28,10 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
   return page.locator('#num').evaluate(e=>getComputedStyle(e).color)
  }
  const colors=[await wheelLabel('已回正')]
- for(const [id,label] of [['l','左打四分之一圈'],['l','左打半圈'],['l','左打四分之三圈'],['l','左打一圈'],['fullR','右打一圈半']]){
+ for(const [id,label] of [['l','左打小半圈'],['l','左打半圈'],['l','左打半圈多一点'],['l','左打一圈'],['fullR','右打一圈半']]){
   await tap(id)
   const color=await wheelLabel(label)
-  if(label.endsWith('三圈'))await snap('threequarters')
+  if(label.endsWith('多一点'))await snap('threequarters')
   else colors.push(color)
  }
  assert.equal(new Set(colors).size,5,colors.join(" "))
