@@ -177,3 +177,48 @@ body:not(.showing){--head:62px}
  #homeBtn{min-height:36px}
  #lessonCard{position:static}
 }
+
+/* A fixed canvas and a separate tool drawer. */
+#studio .work{display:grid;grid-template-columns:minmax(0,1fr) clamp(315px,29vw,390px);grid-template-rows:minmax(0,1fr);overflow:hidden}
+#studio .work #board{display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;height:auto;min-height:0;order:0}
+#studio #draft{min-width:0;min-height:0;width:100%;height:100%}
+#studio #edNote{width:100%;position:static;transform:none;max-width:none;padding:8px 10px;text-align:center;border-radius:0;font-size:12px}
+.boardTools,#toolsFixed,#editTabs{display:flex;gap:5px;align-items:center;justify-content:center}
+.boardTools,#editTabs{padding:8px;background:#1b2938}
+#studio .boardTools button{padding:8px;min-width:32px}
+#drawer{display:flex;flex-direction:column;min-height:0;min-width:0;border-left:1px solid #354354}
+#studio #drawer aside{overflow-y:auto;min-height:0;padding:0 12px 16px;overscroll-behavior:contain}
+#studio #drawer [hidden]{display:none}
+#studio #editTabs button{padding:9px 5px;font-size:13px;white-space:nowrap;flex:1}
+#studio #editTabs button[aria-pressed=true],#studio #palette button.active,#studio #toolsFixed button.active{background:#85ead0;color:#14262d;border-color:transparent}
+#studio #editTabs button[data-panel=inspect]{flex:1.7}
+#studio #palette{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#studio #palette h4{grid-column:1/-1;margin:9px 0 0;font-weight:500;font-size:12px}
+#studio #palette button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:6px 2px}
+#palette canvas{height:22px;width:22px;pointer-events:none}
+#studio #lotName,#studio #saved{width:100%;max-width:100%;font-size:16px;margin-bottom:8px}
+#studio .pair{grid-template-columns:1fr 1fr}
+#studio #samples button{min-height:42px}
+#studio .tools.top{flex-wrap:nowrap}
+#studio #drawer .fields{grid-template-columns:1fr 1fr}
+@media(max-width:900px) and (orientation:landscape){
+ #studio .work{grid-template-columns:minmax(0,1fr) 280px}
+ #studio .boardTools,#studio #editTabs{padding:4px}
+ #studio .boardTools button{padding:5px;min-width:24px;font-size:12px}
+ #studio #edNote{font-size:11px;padding:5px}
+}
+@media(max-width:650px),(max-aspect-ratio:1/1){
+ #studio .work{grid-template-columns:100%;grid-template-rows:55% 45%}
+ #studio .tools.top b{display:none}
+ #studio .tools.top{gap:6px;padding:7px}
+ #studio .tools.top button{height:36px;padding:4px 9px}
+ #studio .boardTools{gap:3px;padding:5px 2px}
+ #studio .boardTools button{min-width:0;padding:5px 3px;flex:1;font-size:12px;height:34px;white-space:nowrap}
+ #studio #toolsFixed{flex:2.25;gap:3px}
+ #studio #palette{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+ #studio #palette button{font-size:12px;gap:2px}
+ #palette canvas{width:17px;height:17px}
+ #studio #palette h4:nth-of-type(-n+2){grid-column:span 2;grid-row:1}
+ #studio #drawer .fields{grid-template-columns:repeat(4,1fr)}
+ #studio #samples{grid-template-columns:repeat(3,1fr)}
+}

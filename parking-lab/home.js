@@ -62,7 +62,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
    row.setAttribute('aria-expanded',String(group===i))
    const num=String(i+1).padStart(2,'0')
    row.innerHTML='<span>'+num+'</span>'+title+'<em>'+ids.filter(k=>completed.has(k)).length+' / '+ids.length+'　'+(i===group?'−':'+')+'</em>'
-   row.onclick=()=>{group=i;pick(ids.find(k=>!completed.has(k))??ids[0]);list.children[i].scrollIntoView({block:'nearest'})}
+   row.onclick=()=>{group=i;pick(ids.find(k=>!completed.has(k))??ids[0]);list.querySelector('[aria-expanded=true]').scrollIntoView({block:'nearest'})}
    list.append(row)
    if(group!==i)return
    const panel=document.createElement('div')
@@ -97,7 +97,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  }
  function back(){
   for(const d of document.querySelectorAll('dialog[open]'))d.close()
-  pause();drive.hidden=true;home.hidden=false
+  pause();drive.hidden=true;home.hidden=false;space('classes')
   $('continueRun').hidden=false
   if(location.hash==='#drive')window.history.replaceState(null,'',location.pathname+location.search)
   home.scrollTop=0

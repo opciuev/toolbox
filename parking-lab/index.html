@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>泊车练习场</title>
-<link rel="stylesheet" href="style.css?v=nav2"><link rel="stylesheet" href="training.css?v=nav2">
+<link rel="stylesheet" href="style.css?v=studio3"><link rel="stylesheet" href="training.css?v=studio3">
 <body>
 <div id="driving" hidden>
 <header id="driveHeader">
@@ -47,23 +47,27 @@
 <div class="tools"><button id="enable">开启讲解</button><button id="disable">关闭讲解</button><button id="cancel" autofocus>返回</button></div>
 </dialog>
 <dialog id="studio">
-<div class="tools top"><b>场地编辑器</b><input id="lotName" maxlength="32" placeholder="场地名称"><select id="saved"><option>我的场地</option></select><button id="saveLot">保存</button><button id="leave" autofocus>返回驾驶</button><button class="gold" id="tryLot">开始试开</button></div>
+<div class="tools top"><button id="studioHome">‹ 返回选课</button><b>场地编辑器</b><button id="leave" autofocus>返回驾驶</button><button id="saveLot">保存</button><button class="gold" id="tryLot">开始试开</button></div>
 <div class="work">
-<aside>
-<h4>布置工具</h4><div id="palette"></div>
-<h4>场地</h4><div class="pair"><button id="blank">空白场</button><button id="original">当前场地</button><button id="exportLot">导出</button><button id="importLot">导入</button></div>
+<div id="board"><div class="boardTools"><div id="toolsFixed"></div><button id="edUndo">撤销</button><button id="edRedo">重做</button><button id="snap" class="active">吸附</button><button id="minus" aria-label="缩小">−</button><button id="fit">全景</button><button id="plus" aria-label="放大">＋</button></div><canvas id="draft"></canvas><div id="edNote"></div></div>
+<div id="drawer">
+<div id="editTabs"><button data-panel="palette">添加</button><button data-panel="inspect">属性</button><button data-panel="templates">模板</button><button data-panel="files">场地</button></div>
+<aside id="palette"></aside>
+<aside id="files" hidden>
+<h4>保存与打开</h4><label>场地名称<input id="lotName" maxlength="32" placeholder="场地名称"></label><select id="saved" aria-label="打开已存场地"><option>我的场地</option></select>
+<p>保存在当前浏览器，换设备可导出文件。</p>
+<h4>场地文件</h4><div class="pair"><button id="exportLot">导出文件</button><button id="importLot">导入文件</button><button id="blank">新建空白场</button><button id="original">当前场地</button></div>
 <input type="file" id="fileLot" accept=".json" hidden>
-<h4>练习模板</h4><div class="pair" id="samples"></div>
 </aside>
-<div id="board"><canvas id="draft"></canvas><div class="tools float"><button id="edUndo">撤销</button><button id="edRedo">重做</button><button id="snap" class="active">吸附</button><button id="minus">−</button><button id="fit">全景</button><button id="plus">＋</button></div><div id="edNote"></div></div>
-<aside id="inspect"><h4>选中物体</h4><b id="which"></b>
+<aside id="templates" hidden><h4>练习模板</h4><p>选择模板后可继续调整，点撤销可返回。</p><div class="pair" id="samples"></div></aside>
+<aside id="inspect" hidden><h4>选中物体</h4><b id="which"></b>
 <div class="fields"><label>X 米<input id="ox" type="number" step=".1"></label><label>Z 米<input id="oz" type="number" step=".1"></label><label>宽 米<input id="ow" type="number" step=".1"></label><label>长 米<input id="oh" type="number" step=".1"></label></div>
 <label>旋转角度 °<input id="ot" type="number" step="5"></label>
 <div class="pair"><button id="ccw">↶ 15°</button><button id="cw">↷ 15°</button><button id="copyLot">复制</button><button id="delLot">删除</button></div>
 <button id="setGoal">设为停车目标</button>
 <div id="aimFields" hidden><label>左右偏移 · 米（右为正）<input type="number" id="lateral" step=".1"></label><label>前后偏移 · 米（后为正）<input type="number" id="depth" step=".1"></label></div>
 <h4>操作指南</h4><p>蓝车是你的起点，箭头指向车头。拖动移位，拖圆点旋转。点车位可指定停车目标。按住 Shift 多选，方向键微调。</p><p>每格 1 米。白线可压过。墙体、路沿、挡车器可拖出长度。挡车器接触轮胎时停车，其他障碍接触车身时停车。</p>
-</aside></div></dialog>
+</aside></div></div></dialog>
 <dialog id="report">
 <div class="resultBar"><button id="reviewHome">‹ 选课</button><h2 id="grade"></h2><button id="resume">继续驾驶</button></div>
 <select id="savedRuns" aria-label="本机最近八次练习" hidden></select><div id="summary"></div><p id="detail"></p>
@@ -133,4 +137,4 @@
 </section>
 <section id="sandbox" hidden><div class="feature"><div class="art"><canvas id="freeArt" width="1100" height="490"></canvas></div><div class="caption"><h1>自己的停车场</h1><p>从空地开始，摆放车辆、墙体、立柱和花坛。可以自由驾驶，也可以选定车位后练习停车。已保存的布局在编辑器「我的场地」中。</p><select id="environment" aria-label="选择环境"><option value="lot">室外空地</option><option value="garage">地下车库</option><option value="street">路边街景</option></select><div class="quick"><button id="bay">倒车入库</button><button id="parallel">侧方停车</button></div><button class="start" id="createLot">布置场地 <span>→</span></button><button id="driveFree">直接自由驾驶</button></div></div></section>
 </div></section>
-<script src="game.js?v=nav2"></script></body></html>
+<script src="game.js?v=studio3"></script></body></html>

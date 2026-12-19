@@ -51,8 +51,8 @@ export function editor(apply){
  }
  function pickTool(k){
   tool=k;chain=null
-  for(const b of $('palette').children)b.classList.toggle('active',b.dataset.kind===k)
-  note(k==='pick'?'拖动移位 · 拖圆点旋转 · 滚轮缩放':k==='line'?'按住拖出直线，点击下一点续画。双击或 Esc 结束':['wall','curb','stop'].includes(k)?'拖出起点和终点，或轻点放置默认长度':k==='pan'?'拖动画布，点全景复位':'点地图放置'+names[k]+'，拖动可指定朝向')
+  for(const b of dialog.querySelectorAll('#palette button,#toolsFixed button'))b.classList.toggle('active',b.dataset.kind===k)
+  note(k==='pick'?'拖动移位 · 拖圆点旋转 · 点属性改尺寸':k==='line'?'按住拖出直线，点击下一点续画。双击或 Esc 结束':['wall','curb','stop'].includes(k)?'拖出起点和终点，或轻点放置默认长度':k==='pan'?'拖动画布，点全景复位':'点地图放置'+names[k]+'，拖动可指定朝向')
  }
  function reset(items,name){
   objects=copy(items);selection=[objects.find(o=>o.kind==='ego')];$('lotName').value=name
@@ -60,6 +60,9 @@ export function editor(apply){
  }
  function sync(save=true){
   const v=chosen()
+  $('editTabs').children[1].textContent=v?'属性 · '+names[v.kind]:'属性'
+  $('delLot').disabled=!v||selection.every(o=>o.kind==='ego')
+  $('copyLot').disabled=!v
   $('which').textContent=selection.length>1?'已选 '+selection.length+' 项':v?names[v.kind]+(v.target?' · 目标':''):'请选择物体'
   for(const k of 'xzwht'){
    const input=$('o'+k)
@@ -79,7 +82,7 @@ export function editor(apply){
   const w=a.clientWidth,h=a.clientHeight,d=devicePixelRatio||1
   if(!w||!h)return
   a.width=w*d;a.height=h*d
-  scale=Math.min((w-20)/28,(h-106)/24)*zoom
+  scale=Math.max(1,Math.min((w-20)/28,(h-24)/24))*zoom
   c.scale(d,d);c.translate(w/2,h/2+5);c.scale(scale,scale);c.translate(-ox,-oz)
   c.fillStyle='#243448';c.fillRect(-14,-8,28,24)
   for(let j=-14;j<=16;j++){
@@ -181,8 +184,37 @@ export function editor(apply){
    const b=document.createElement('button');b.dataset.kind=k;b.textContent=name;b.onclick=()=>fn(k);$(box).append(b)
   }
  }
- buttons('palette',{pick:'选择',pan:'平移',line:'画线',bay:'车位',ego:'我的车',car:'旁车',wall:'墙体',pillar:'立柱',curb:'路沿',cone:'锥桶',round:'圆柱',post:'防撞桩',stop:'挡车器',bed:'花坛'},pickTool)
- buttons('samples',templates,k=>change(()=>reset(sample(+k),templates[k])))
+ function panel(id){
+  for(const b of $('editTabs').children){
+   const open=b.dataset.panel===id
+   $(b.dataset.panel).hidden=!open
+   b.setAttribute('aria-pressed',String(open))
+  }
+  if(id!=='palette'&&tool!=='pick')pickTool('pick')
+ }
+ for(const b of $('editTabs').children)b.onclick=()=>panel(b.dataset.panel)
+ buttons('toolsFixed',{pick:'选择',pan:'平移'},pickTool)
+ for(const [title,tools] of [
+  ['车位与标线',{bay:'车位',line:'画线'}],
+  ['车辆与起点',{ego:'我的起点',car:'旁车'}],
+  ['墙柱与路沿',{wall:'墙体',pillar:'方柱',round:'圆柱',curb:'路沿'}],
+  ['其他障碍',{cone:'锥桶',post:'防撞桩',stop:'挡车器',bed:'花坛'}]
+ ]){
+  const heading=document.createElement('h4')
+  heading.textContent=title;$('palette').append(heading)
+  buttons('palette',tools,pickTool)
+ }
+ for(const b of $('palette').querySelectorAll('button')){
+  const icon=document.createElement('canvas')
+  icon.width=54;icon.height=54
+  const ctx=icon.getContext('2d'),item=obj(b.dataset.kind,0,0)
+  const size=44/Math.max(item.w,item.h)
+  ctx.translate(27,27);ctx.scale(size,size)
+  drawObject(ctx,item,size)
+  b.prepend(icon)
+ }
+ buttons('samples',templates,k=>{change(()=>reset(sample(+k),templates[k]));panel('palette')})
+ $('studioHome').onclick=()=>$('homeBtn').click()
  $('edUndo').onclick=()=>restore(past,future);$('edRedo').onclick=()=>restore(future,past)
  $('ccw').onclick=()=>{if(chosen())change(()=>rotate(PI/12))}
  $('cw').onclick=()=>{if(chosen())change(()=>rotate(-PI/12))}
@@ -224,6 +256,7 @@ export function editor(apply){
  $('original').onclick=()=>change(()=>reset(source,'当前场地副本'))
  $('leave').onclick=()=>dialog.close()
  $('saveLot').onclick=()=>{
+  panel('files')
   let name=$('lotName').value.trim()||'我的场地'
   if(book.some(o=>o.name===name)){
    const base=name
@@ -275,7 +308,7 @@ export function editor(apply){
  new ResizeObserver(draw).observe(a)
  return items=>{
   read();menu();source=copy(items);past=[];future=[];gesture=null
-  dialog.showModal()
+  panel('palette');dialog.showModal();$('palette').scrollTop=0
   objects=copy(source);selection=[objects.find(o=>o.kind==='ego')];$('lotName').value='我的练习场'
   zoom=1;ox=0;oz=4;pickTool('pick');sync(false)
  }

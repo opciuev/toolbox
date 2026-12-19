@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node verify.cjs && node geometry.cjs",
     "build": "esbuild main.js --bundle --minify --outfile=game.js",
-    "browser": "node mobile.cjs && node training.cjs"
+    "browser": "node mobile.cjs && node training.cjs && node navigation.cjs"
   },
   "keywords": [],
   "author": "",
