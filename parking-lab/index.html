@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>泊车练习场</title>
-<link rel="stylesheet" href="style.css?v=chat21"><link rel="stylesheet" href="training.css?v=courses23">
+<link rel="stylesheet" href="style.css?v=chat21"><link rel="stylesheet" href="training.css?v=clips24">
 <body>
 <div id="driving" hidden>
 <header id="driveHeader">
@@ -93,16 +93,23 @@
 </aside></div></div></dialog>
 <dialog id="report">
 <div class="resultBar"><button id="reviewHome">‹ 选课</button><h2 id="grade"></h2><button id="resume">继续驾驶</button></div>
-<select id="savedRuns" aria-label="本机最近八次练习" hidden></select><div id="summary"></div><p id="detail"></p>
+<select id="savedRuns" aria-label="本机最近八次练习" hidden></select><details id="resultDetails"><summary>分项得分与停车位置</summary><div id="summary"></div><p id="detail"></p></details>
+<section class="aiNotes"><button id="judge">AI 总评与关键失误</button> <button id="judgeSteps">AI 逐步点评</button>
+<p id="stepStatus"></p><p id="judgeStatus"></p><small>操作数据发送至 DeepSeek，逐步点评每批 12 步，每次请求可能收费。</small></section>
 <div class="analysis">
-<div class="film"><canvas id="trace"></canvas>
+<div class="film"><section id="aiMap" hidden>
+<div class="clipHead"><b id="aiScore"></b><div id="clipTabs"></div></div>
+<p id="aiResult"></p>
+<div id="clipInfo"><strong id="issue"></strong><span id="correction"></span>
+<div><button id="playClip">▶ 只看这段</button> <button id="retryClip" class="gold"></button></div></div>
+</section><canvas id="trace"></canvas>
 <div class="transport"><button id="playTrace">播放</button><input id="timeline" aria-label="回放进度" type="range" min="0" value="0"><button id="slower">1×</button></div>
-<p id="moment"></p>
+<p id="moment"></p><details id="fullSummary" hidden><summary>完整 AI 点评</summary><p id="judgement"></p></details>
 <div class="tools"><button id="branch" class="gold">从此处重试</button><button id="retry">重来</button><button id="nextLesson" hidden>下一课</button></div>
 </div>
-<div class="notes"><div id="counts"></div><p id="compare"></p><p id="stepNote" hidden></p><div id="navStep"><button id="prevAction">上一步</button> <button id="nextAction">下一步</button></div><div id="events"></div></div>
+<div class="notes"><div id="counts"></div><p id="compare"></p><details id="measureDetails"><summary>位置、间距与参考操作</summary><p id="measureText"></p></details><p id="stepNote" hidden></p><div id="navStep"><button id="prevAction">上一步</button> <button id="nextAction">下一步</button></div><div id="events"></div></div>
 </div>
-<section class="aiNotes"><button id="judge">AI 总评与关键失误</button> <button id="judgeSteps">AI 逐步点评</button><p id="stepStatus"></p><p id="judgement"></p><button id="keyStep" hidden></button><p>基础分由本机按模拟几何计算。AI 独立评价操作，点击后将本次操作摘要与评分指标发给 DeepSeek，逐步点评每批最多 12 步，每次请求可能收费。可在「AI 讲解」单独保存密钥。</p></section>
+
 </dialog>
 <dialog id="lesson"><h2>专项练习</h2><p>先熟悉方向盘，再练停车。方向题只用自己转动方向盘，点「下一题」换一组方向和圈数。</p><div class="pair" id="drills">
 <button>车尾往哪走</button><button>回正与反打</button><button>直线倒车</button><button>车身歪了</button><button>错过转向点</button><button>随机起点</button>
@@ -161,4 +168,4 @@
 </section>
 <section id="sandbox" hidden><div class="feature"><div class="art"><canvas id="freeArt" width="1100" height="490"></canvas></div><div class="caption"><h1>自己的停车场</h1><p>从空地开始，摆放车辆、墙体、立柱和花坛。可以自由驾驶，也可以选定车位后练习停车。已保存的布局在编辑器「我的场地」中。</p><select id="environment" aria-label="选择环境"><option value="lot">室外空地</option><option value="garage">地下车库</option><option value="street">路边街景</option></select><div class="quick"><button id="bay">倒车入库</button><button id="parallel">侧方停车</button></div><button class="start" id="createLot">布置场地 <span>→</span></button><button id="driveFree">直接自由驾驶</button></div></div></section>
 </div></section>
-<script src="game.js?v=courses23"></script></body></html>
+<script src="game.js?v=clips24"></script></body></html>

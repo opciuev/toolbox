@@ -165,3 +165,12 @@ for(const id of [14,23,25,33,34,35,36,37,38]){
 }
 assert.equal(new Set(sequence).size,22)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
+{
+ const {parseSummary,legacyPoints}=moduleFor('review.js')
+ const point={start:5,end:8,issue:'反复打死',fix:'观察间距'}
+ const parse=points=>parseSummary(JSON.stringify({score:72,next:'练习',points}),65)
+ assert.deepEqual(parse([point]).points,[point])
+ for(const bad of [{start:0},{end:66},{end:4},{start:2.5},{fix:''}])assert.throws(()=>parse([{...point,...bad}]))
+ assert.throws(()=>parse([point,point]))
+ assert.deepEqual(legacyPoints('1. 步骤5-8：转向。改法：看间距。\n2. 步骤14–18：换挡。\n3. 步骤62-65：回正。',65).map(p=>[p.start,p.end]),[[5,8],[14,18],[62,65]])
+}

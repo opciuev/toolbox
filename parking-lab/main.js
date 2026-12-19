@@ -4,7 +4,7 @@ import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
 import {lessons,course,remaining} from './courses'
 import {homeScreen} from './home'
-import {analyse,askCoach,measure,evidence,describeStep} from './review'
+import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
 import {names,obj,preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
 import {advance,offset,inside,plan} from './planner'
@@ -680,6 +680,7 @@ function openLast(){
 }
 function showRun(data,old=false){
  invalidateAI()
+ $('resultDetails').open=$('measureDetails').open=false
  stepDetails=evidence(data)
  run=data;archived=old;$('savedRuns').hidden=!old
  $('grade').textContent=(run.score===null?'':run.score+' 分 · ')+run.result
@@ -699,22 +700,54 @@ function showRun(data,old=false){
  $('resume').textContent=old?'返回首页':'继续驾驶'
  reviewingSteps=false;$('stepStatus').textContent=''
  $('judge').hidden=run.score===null||!run.events.length
+ $('judgeStatus').textContent=''
  showSummary(run.ai||'')
  slider.max=String(run.frames.length-1);slider.value=slider.max
  if(!report.open)report.showModal()
  report.scrollTop=0;review();updateNotes()
+ if($('keyStep'))$('keyStep').click()
 }
-function showSummary(text){
- $('judgement').textContent=text
- const match=text.match(/^(?:关键失误|优先优化)\s*[：:]?\s*第\s*(\d+)\s*步/)
- const number=Number(match?.[1]),button=$('keyStep')
- button.hidden=!run.events[number-1]
- if(button.hidden)return
- button.textContent='回看第 '+number+' 步'
- button.onclick=()=>{
-  $('events').children[number-1].click()
-  $('trace').scrollIntoView({block:'start'})
+let clip=null
+function showSummary(data){
+ const legacy=typeof data==='string',points=legacy?legacyPoints(data,run.events.length):data.points
+ const score=legacy?data.match(/评分\s*(\d+)\s*\/100/)?.[1]:data.score
+ $('judgement').textContent=legacy?data:'AI 评分 '+score+'/100\n'+points.map(p=>'第 '+p.start+'–'+p.end+' 步 · '+p.issue+'\n'+p.fix).join('\n')+'\n下次练习 · '+data.next
+ $('fullSummary').open=false
+ $('fullSummary').hidden=!data
+ $('aiResult').textContent=legacy?'':data.next
+ $('aiScore').textContent=score!=null?'AI '+score+'/100':'AI 复盘'
+ $('aiMap').hidden=!data
+ $('clipTabs').replaceChildren()
+ clip=null
+ for(const [i,p] of points.entries()){
+  const b=document.createElement('button')
+  if(!i)b.id='keyStep'
+  b.textContent=(i?'':'重点 · ')+'第 '+p.start+(p.end===p.start?'':'–'+p.end)+' 步'
+  b.onclick=()=>focusClip(p,b)
+  $('clipTabs').append(b)
  }
+ $('clipInfo').hidden=!points.length
+ if(!points.length&&legacy)$('aiResult').textContent=data.slice(0,72)
+}
+function focusClip(point,button){
+ stopReplay()
+ const first=run.events[point.start-1].index
+ const last=(run.events[point.end]?.index??run.frames.length)-1
+ clip={...point,first,last}
+ for(const b of $('clipTabs').children)b.setAttribute('aria-pressed',String(b===button))
+ $('issue').textContent=point.issue
+ $('correction').textContent=point.fix
+ $('retryClip').textContent='从第 '+point.start+' 步重练'
+ slider.value=first
+ review()
+ $('aiMap').scrollIntoView({block:'start'})
+}
+$('retryClip').onclick=()=>retryAt(clip.first)
+$('playClip').onclick=()=>{
+ if(replay)return stopReplay()
+ slider.value=clip.first
+ review()
+ playTo(clip.last)
 }
 const batchSize=12
 let reviewingSteps=false
@@ -761,16 +794,18 @@ $('judgeSteps').onclick=async()=>{
  updateNotes()
 }
 $('judge').onclick=async()=>{
- if(!apiKey){$('judgement').textContent='请先保存密钥，返回复盘后再点评。';$('ai').click();return}
+ if(!apiKey){$('judgeStatus').textContent='请先保存密钥，返回复盘后再点评。';$('ai').click();return}
  const controller=judging=new AbortController(),current=run
  const timer=setTimeout(()=>controller.abort(),35000)
- updateNotes();showSummary('正在分析操作与转向时机…')
+ updateNotes();$('judgeStatus').textContent='正在分析操作与转向时机…'
  try{
   const answer=await askCoach(apiKey,current,controller.signal,stepDetails)
   if(judging!==controller)return
-  current.ai=answer;showSummary(answer);storeRun()
+  current.ai=answer;$('judgeStatus').textContent='';showSummary(answer);storeRun()
+  if($('keyStep'))$('keyStep').click()
+  else{review();$('aiMap').scrollIntoView({block:'start'})}
  }catch(e){
-  if(judging===controller)$('judgement').textContent='点评未完成，'+(controller.signal.aborted?'请求超时':e.message)+'。本地复盘可继续使用。'
+  if(judging===controller)$('judgeStatus').textContent='点评未完成，'+(controller.signal.aborted?'请求超时':e.message)+'。本地复盘可继续使用。'
  }finally{clearTimeout(timer);if(judging===controller){judging=null;updateNotes()}}
 }
 function stepAction(direction){
@@ -785,7 +820,10 @@ function review(){
  const selected=run.events.findLastIndex(e=>e.index<=+slider.value)
  showNote(selected)
  const e=run.events[selected]
- $('compare').textContent=e?'第 '+(selected+1)+' 步 · '+e.actual+'。'+describeStep(stepDetails[selected])+'参考操作：'+e.tip:'起点 · 点击操作可定位到动作开始前。'
+ $('compare').textContent=e?'第 '+(selected+1)+' 步 · '+e.actual:'起点 · 点击操作可定位到动作开始前。'
+ $('measureDetails').hidden=!e
+ $('measureText').textContent=e?describeStep(stepDetails[selected])+'参考操作：'+e.tip:''
+ $('branch').hidden=archived||clip?.first===+slider.value
  const list=$('events')
  if(list.dataset.active!==String(selected)||!list.querySelector('.selected')){
   list.querySelector('.selected')?.classList.remove('selected')
@@ -796,13 +834,25 @@ function review(){
 
  const f=frames[+slider.value],a=$('trace'),c=a.getContext('2d')
  const w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2
- const scale=Math.min(w/30,h/26)
- c.translate(w/2,h/2);c.scale(scale,scale);c.translate(0,-4)
+ const focus=clip&&+slider.value>=clip.first&&+slider.value<=clip.last
+ const car=center(f.pose)
+ let scale=Math.min(w/30,h/26),cx=0,cz=4
+ if(focus){
+  const goal=items.find(o=>o.target)||car
+  cx=(goal.x+car.x)/2;cz=(goal.z+car.z)/2
+  scale=Math.min(w/(abs(goal.x-car.x)+9),h/(abs(goal.z-car.z)+9))
+ }
+ c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-cx,-cz)
  c.strokeStyle='#aa8c51';c.lineWidth=.08;c.strokeRect(-14,-8,28,24)
  for(const o of items)if(o.kind!=='ego')drawObject(c,o,scale)
  for(const [line,col] of [[oldTrace,'#e68878'],[frames,'#86aabc'],[frames.slice(0,+slider.value+1),'#ffd059']]){
   c.beginPath();for(const k of line)c.lineTo(k.pose.x,k.pose.z)
   c.lineWidth=.14;c.strokeStyle=col;c.stroke()
+ }
+ if(focus){
+  c.beginPath()
+  for(let i=clip.first;i<=clip.last;i++)c.lineTo(frames[i].pose.x,frames[i].pose.z)
+  c.strokeStyle='#ff8268';c.lineWidth=.25;c.stroke()
  }
  if(e?.step){
   const n=e.step,p=frames[e.index].pose
@@ -810,7 +860,17 @@ function review(){
   for(let i=0;i<=50;i++){const q=advance(p,n.len*n.dir*i/50,n.wheel);c.lineTo(q.x,q.z)}
   c.setLineDash([.28,.14]);c.strokeStyle='#64f6c9';c.lineWidth=.15;c.stroke();c.setLineDash([])
  }
- drawObject(c,center(f.pose),scale)
+ drawObject(c,car,scale)
+ if(focus){
+  c.save();c.translate(car.x,car.z);c.rotate(-car.t)
+  c.strokeStyle='#ff9676';c.lineWidth=.11;c.strokeRect(-1.04,-2.34,2.08,4.68);c.restore()
+  c.save();c.resetTransform()
+  const x=w/2+(car.x-cx)*scale,y=h/2+(car.z-cz)*scale
+  const tx=Math.max(54,Math.min(w-54,x+(x>w/2?-1:1)*3.3*scale)),ty=Math.max(26,y-2.7*scale)
+  c.strokeStyle='#ff987c';c.lineWidth=3;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke()
+  c.fillStyle='#ff987c';c.beginPath();c.roundRect(tx-48,ty-21,96,42,12);c.fill()
+  c.fillStyle='#181f28';c.font='bold 24px system-ui';c.textAlign='center';c.fillText('第'+(selected+1)+'步',tx,ty+8,88);c.restore()
+ }
  if(run.ghost&&+slider.value===frames.length-1){
   c.save();c.translate(run.ghost.x,run.ghost.z);c.rotate(-run.ghost.t)
   c.fillStyle='#c997ff55';c.fillRect(-.9,-2.2,1.8,4.4)
@@ -909,14 +969,26 @@ function finishRun(){
  const success=lessonId!==null&&goal&&!stopped&&arrived()&&Number(metrics.distance)>.02
  if(success)complete(lessonId)
  const cached=run?.id===runId?{notes:run.notes,ai:run.ai}:{}
- showRun({...metrics,...cached,frames,items,name,result,detail,ghost,id:runId,passed:success})
+ showRun({...metrics,...cached,environment,side:s,reference:training?.resume||training?.path,frames,items,name,result,detail,ghost,id:runId,passed:success})
  if(metrics.events.length)storeRun()
 }
 $('retry').onclick=()=>{report.close();start()}
 $('resume').onclick=()=>report.close()
-$('branch').onclick=()=>{
+$('branch').onclick=()=>retryAt(+slider.value)
+function retryAt(i){
  stopReplay()
- let i=+slider.value
+ if(archived){
+  enterDrive('重练 · '+run.name)
+  lessonId=training=drill=null
+  environment=run.environment||'lot';s=run.side||1
+  custom=structuredClone(run.items);par=!!goalFor(custom)?.par
+  if(run.reference?.length)training={path:run.reference}
+  start()
+  frames=run.frames
+  $('driveTitle').textContent='重练 · '+run.name
+ }
+ release();steeringEvent=null
+ chat.reset();answer='';ghost=null
  while(i>0&&frames[i].stopped)i--
  const f=frames[i]
  submitted=false;previous=frames;frames=frames.slice(0,i+1);if(f.kind)frames[i]={...f,kind:undefined,to:undefined};clock=f.time
@@ -995,19 +1067,24 @@ for(const [i,id] of ['leftPitch','rightPitch'].entries()){
  el.onclick=()=>{el.classList.toggle('enlarged');repaint()}
 }
 let replay=0,rate=1
-function stopReplay(){clearInterval(replay);replay=0;$('playTrace').textContent='播放'}
+function stopReplay(){clearInterval(replay);replay=0;$('playTrace').textContent='播放';$('playClip').textContent='▶ 只看这段'}
 report.onclose=()=>{stopReplay();judging?.abort();judging=null;dirty=true}
 new ResizeObserver(()=>{if(report.open&&run)review()}).observe($('trace'))
 $('playTrace').onclick=()=>{
  const frames=run.frames
  if(replay)return stopReplay()
  if(+slider.value===frames.length-1)slider.value=0
+ playTo(frames.length-1)
+}
+function playTo(last){
+ const frames=run.frames
  $('playTrace').textContent='暂停'
+ $('playClip').textContent='暂停'
  let time=frames[+slider.value].time
  replay=setInterval(()=>{
   time+=.04*rate
-  while(+slider.value<frames.length-1&&frames[+slider.value+1].time<=time)slider.value=+slider.value+1
-  review();if(+slider.value===frames.length-1)stopReplay()
+  while(+slider.value<last&&frames[+slider.value+1].time<=time)slider.value=+slider.value+1
+  review();if(+slider.value===last)stopReplay()
  },40)
 }
 $('slower').onclick=()=>{rate=rate===1?.5:1;$('slower').textContent=rate+'×'}

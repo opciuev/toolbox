@@ -113,6 +113,30 @@ export function describeStep(d){
  const pos=[x?(x>0?'偏右':'偏左')+abs(x)+'厘米':'横向居中',z?(z>0?'偏后':'偏前')+abs(z)+'厘米':'前后居中',t?'车头偏'+(t>0?'左':'右')+abs(t)+'°':'车头对齐']
  return '相对目标，'+pos.join('，')+'。'+(d.distance?'本段行驶'+d.distance+'厘米。':'')+(d.gap?'最近距'+d.gap+'。':'')+(d.timing?d.timing+'。':'')
 }
+// Only local frame indices determine where playback and practice resume.
+export function parseSummary(text,count){
+ let data
+ try{data=JSON.parse(text)}catch{}
+ const validText=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n
+ const step=n=>Number.isInteger(n)&&n>=1&&n<=count
+ if(!data||!Number.isInteger(data.score)||data.score<0||data.score>100||
+    !validText(data.next,160)||!Array.isArray(data.points)||data.points.length>3||
+    !data.points.every(p=>p&&step(p.start)&&step(p.end)&&p.start<=p.end&&
+      validText(p.issue,60)&&validText(p.fix,120))||
+    new Set(data.points.map(p=>p.start)).size!==data.points.length)
+  throw Error('AI 点评格式或步号有误，请重试')
+ return data
+}
+export function legacyPoints(text,count){
+ const points=[]
+ for(const m of text.matchAll(/(?:步骤\s*|第\s*)(\d+)(?:\s*步?\s*[-~～至—–]\s*(?:第\s*)?(\d+))?\s*步?[：:，、\s]*([^\n]*)/g)){
+  const start=+m[1],end=+(m[2]||m[1])
+  if(start<1||end>count||end<start||points.some(p=>p.start===start))continue
+  const [issue,fix]=m[3].split(/(?:改法|建议)[：:]/)
+  points.push({start,end,issue:issue.split(/[。，]/)[0].slice(0,28)||'回看操作',fix:fix?.slice(0,70)||''})
+ }
+ return points
+}
 export async function askCoach(key,r,signal,details=evidence(r),batch){
  const data={场景:r.name,结果:r.result,测量:r.detail,分项:r.summary,行驶米:r.distance,次数:r.counts,字段:'步号、秒、动作、参考、执行挡位、方向盘开始圈数、目标圈数（右正）、起点、至下一步或结束时的位置、本段行程厘米、本段采样最近障碍、转向时机、开始时车身距车位左/右/前/后边线的有符号余量厘米（负数表示超出该边，进场途中正常）。位置为[车身中心偏右厘米,偏后厘米,车头偏左度]，以目标停车姿态为准，负数反向。',操作:r.events.map((e,i)=>{
   const d=details[i],row=[i+1,e.time,e.actual,e.tip]
@@ -127,17 +151,17 @@ export async function askCoach(key,r,signal,details=evidence(r),batch){
  const response=await fetch('https://api.deepseek.com/chat/completions',{
   method:'POST',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal,
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-  body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:batch?3000:900,messages:[
+  body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},response_format:{type:'json_object'},max_tokens:batch?3000:1400,messages:[
    {role:'system',content:(batch?
     '你是中文模拟驾驶教练。对字段“仅点评步号”指定的每一步分别给出判断、依据和下一次具体改法，合理操作也说清应保持什么。结合前后操作说明停车或换挡是否必要，不能仅凭次数扣分。每步不超过90字。严格返回 JSON 对象，键为十进制步号，值为中文点评字符串，不合并或遗漏，不输出其他内容。':
-    '你是中文模拟驾驶教练。根据结果、测量和操作独立打分，第一行必须以「关键失误：第N步」开头，N用实际步号。找最早有证据导致后续碰撞、偏离或多次修正的关键动作，区分起因与补救，引用当时车位偏移、后续步号和变化，说明下次具体何时如何操作。没有明确失误时写「优先优化：第N步」，没有可靠候选则写「未发现明确失误」，不得硬挑错误。然后写 AI 评分 xx/100 和扣分依据。按安全、入位、调整时机评价，未入位最高59，碰撞最高39。最后给一条针对关键步骤的练习建议。纯文本，限350字。')+
+    '你是中文模拟驾驶教练。仅返回 JSON，结构示例 {"score":82,"points":[{"start":5,"end":8,"issue":"连续反打","fix":"先观察左右余量，再决定是否回正"}],"next":"下次先练摆正再倒入"}。不要照抄示例。score 为0到100整数，未入位最高59，碰撞最高39。points 最多3段，首段是有依据的最关键失误，区分起因和后续补救。start 是应重练的动作开始步号，end 是最后一步，均取实际整数步号，单步两者相同，没有依据则空数组。issue 用12字内点出问题，fix 用40字内结合位置给具体改法，next 用30字内概括下一次练什么。')+
     '引用步号、相对位置和后续变化或间距，区分打方向时机与幅度。只在时机字段明确早晚时才说相对参考点早晚，不推断必然因果。依据不足就说明，原地转向结合后续行驶分析。路线仅供参考，允许多种合理走法，不编造距离或观察动作，不把模拟参数当作实车标准。转向先说向左或向右，再用阿拉伯数字说明转动量，例如向右打 0.75 圈。'},
    {role:'user',content}]})
  })
  if(!response.ok)throw Error(({'401':'密钥无效','402':'余额不足','429':'请求频繁'})[response.status]||'服务暂不可用')
  const text=(await response.json()).choices?.[0]?.message?.content?.trim()
  if(!text)throw Error('未返回有效讲解')
- if(!batch)return text
+ if(!batch)return parseSummary(text,r.events.length)
  let notes
  try{notes=JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/gi,''))}catch{}
  if(!notes||Array.isArray(notes)||Object.keys(notes).length!==data.仅点评步号.length||

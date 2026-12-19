@@ -393,3 +393,21 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #stepNote{background:#153932;color:var(--mint);border-radius:10px;padding:10px;overflow-wrap:anywhere}
 #judgeSteps{margin-top:5px!important;background:#225345;color:var(--mint)}
 #events .annotated:before{content:'✓ ';color:var(--mint)}
+.film,.notes{min-width:0}
+#aiMap{padding:12px;border:1px solid #425466;border-radius:14px;margin-bottom:8px;background:#182a3a;scroll-margin:10px}
+.clipHead,#clipTabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#aiScore{color:var(--mint);font-size:15px;margin-right:4px}
+#clipTabs [aria-pressed=true]{background:#ff987c;color:#142233}
+#clipInfo strong{color:#ffab92;margin-right:8px}
+#clipInfo{line-height:1.55;font-size:14px}
+#clipInfo div{margin-top:9px}
+#aiResult,.aiNotes small{font-size:11px;color:#b9cbd8}
+#fullSummary{margin:8px 0;color:#c9dae7;font-size:13px}
+#report #trace{width:100%;display:block}
+#report #moment:after{content:'　黄线实际 · 绿虚线参考'}
+#report:has(#clipTabs button) #moment:after{content:'　橙红选段 · 绿虚线参考'}
+#compare{min-height:0;color:var(--mint);font-weight:650}
+#report details{font-size:13px;color:#bfd3e6;margin:8px 0}
+#report summary{cursor:pointer;padding:4px 0}
+#report #measureText{line-height:1.6}
+#report #counts{font-size:12px;color:#b3c5d7}
