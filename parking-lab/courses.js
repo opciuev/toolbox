@@ -1,0 +1,149 @@
+import {obj,center,world,axle} from './lot'
+import {advance,inside} from './planner'
+const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
+export const lessons=[
+ ['侧方位','左侧花坛 · 窄路','右侧前后夹车。车尾切入时看左前角与花坛，反打时看右前角和前车。','窄路'],
+ ['侧方位','前后夹车','判断开始转向的位置，留出车头摆动空间。','进阶'],
+ ['侧方位','单车参照','先练绕过前车的车尾，再观察车身与路沿是否平行。','基础'],
+ ['侧方位','空位靠边','观察两侧后视镜，熟悉转向、回正、反打的顺序。','基础'],
+ ['侧方位','仅有后车','留意车尾与后车的距离，别只顾着看路沿。','基础'],
+ ['入库','垂直倒库','先直退，再转弯。留意两侧车位边线和车头外摆。','进阶'],
+ ['入库','斜列倒库','对准倾斜车位的中心线，沿车位方向倒入。','基础'],
+ ['入库','车头驶入','前进驶入垂直车位，控制内侧后轮与邻车的距离。','进阶'],
+ ['出库','侧方位出库','先确认周围环境，再观察前车车尾，分段转出并回到车道。','进阶'],
+ ['出库','两车之间出库','向前开出车位，等后轮有足够空间再转弯。','进阶'],
+ ['转弯掉头','直角转弯 · 90°','过直角路口时看内侧后轮，也要给外侧车头留出空间。','进阶'],
+ ['转弯掉头','窄路掉头 · 180°','在封闭场地练习前进、后退、再前进。换向前停稳，观察车身四周。','挑战'],
+ ['入库','斜列正入','沿斜列车位的方向前进，观察左右间距。','基础'],
+ ['地下车库','商场螺旋下坡','沿左弯下行 270°，靠近出口时回正，驶入 B2 终点框。注意内侧后轮和外侧车头。模拟场景。','挑战'],
+ ['地下车库','双柱夹位','在两根立柱之间倒入，注意车身两侧和后方墙面。','基础'],
+ ['地下车库','尽头靠墙出库','驶出两车之间的车位，避开前墙，右转进入通道。','进阶'],
+ ['楼顶车场','螺旋上坡 · 楼顶停车','从有顶弯道向上绕行 270°，驶入露天层。出口回正后停入 RF 车位。模拟场景。','挑战'],
+ ['看点与车感','车头偏左 · 倒车调直','比较右侧前后角到边线的距离。车头偏左时，倒车向左修正，接近平行时回正。','基础'],
+ ['看点与车感','车头偏右 · 前进调直','车头偏右时，在有空间的情况下向左前进修正。边线平行后回正。','基础'],
+ ['看点与车感','调镜 · 门把手参照','点「辅助」试调左右镜。前门把手为黄，后门把手为白。看把手和边线的相对变化，再用测距核对。','基础'],
+ ['地下车库','柱位车头正入','前进绕过柱角再摆正，留意内侧后轮。','挑战'],
+ ['入库','上坡停车','沿坡面驶入车位，控制前杠与墙的距离。只练位置，不模拟手刹和溜车。','进阶'],
+ ['转弯掉头','通道被占 · 绕行','右侧停着一辆车，向左错开后回正，再从窄通道穿过。','挑战'],
+ ['入库','驾驶侧开门余量','车位左侧有邻车，尝试把车停得稍靠右。到位后核对驾驶侧空隙，实际开门还受车门尺寸影响。','进阶'],
+ ['出库','车库口被挡','出口右侧被横停车辆占用，先向左偏移再回正，通过缺口。','挑战'],
+ ['入库','无标线停车','对照两辆邻车的方向和车尾，在中间倒入。练习时隐藏车位，复盘时显示参考框。','挑战'],
+ ['看点与车感','确认车距 · 前保险杠','慢速接近前车。先估计两车保险杠之间的间隙，停车点「测距」核对。画面中的机盖边缘不能代表前杠。','基础'],
+ ['看点与车感','障碍物测距','右侧有立柱，后方有墙。试着判断最近的障碍在哪一侧，停车后测距核对。','基础'],
+ ['看点与车感','向右平移','车身平行但偏左。前进向右打，反打摆平，再回正倒回车位。','进阶'],
+ ['看点与车感','向左平移','车身平行但偏右。前进向左打，反打摆平，再回正倒回车位。','进阶'],
+ ['出库','贴柱出库','右侧有柱，先直行让后轮通过柱位，再向右转出。','进阶'],
+ ['侧方位','入位后 · 右边还很空','车身已经平行，离右侧路沿还远。先看前后空隙，再分两次向右挪，比较每一步离路沿的距离。','纠偏'],
+ ['看点与车感','左后角太近 · 退车调直','左后角窄、左前角宽。确认左前角有空间，向右小打倒车，前后间距接近时回正。','纠偏']
+]
+export function course(id,endWall=false){
+ const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
+ let p,path
+ if(id===31){
+  const d=.94
+  p={x:3.25-16*(1-Math.cos(d/4)),z:6.6,t:0}
+  path=[[1.5,-d],[-1.5,-d],[1.5,d],[-1.5,d]]
+  items.push(obj('car',3.25,-1.05),obj('car',3.25,11.6),obj('curb',4.85,4,0,.26,24))
+ }else if(id===17||id===18||id===32){
+  const d=id===18?-1:1,k=id===32?-1:1
+  p={x:0,z:4-4*d,t:k*d*.16}
+  path=[[-.75*k,d*.16*2.7/Math.tan(.5*Math.atan(2.7/4))],[0,d*3]]
+  items.push(obj('line',1.55,4,0,.1,17),obj('line',-1.55,4,0,.1,17))
+ }else if(id===19||id===23||id===25||id===27){
+  p={x:0,z:-1,t:0};path=[[0,6.1]]
+  if(id===27)items.push(obj('pillar',1.53,2),obj('wall',0,7,Math.PI/2,.2,8))
+  else{
+   items.push(obj('car',id===23?-2.65:-3,4),obj('car',id===23?2.6:3,4))
+   if(id===19)for(const x of [-1.55,1.55])items.push(obj('line',x,3,0,.1,16))
+  }
+ }else if(id===20){
+  const level=course(7)
+  level.items.push(obj('pillar',-1.62,2.3),obj('pillar',1.62,2.3),obj('wall',0,7.5,0,11,.3))
+  return level
+ }else if(id===21||id===26){
+  p={x:0,z:10,t:0};path=[[0,-7]]
+  if(id===26)items.push(obj('car',0,-3.7))
+  else{wall(0,-1.5,10,.3);for(const x of [-2.1,2.1])items.push(obj('curb',x,4,0,.2,16))}
+ }else if(id===22||id===24){
+  p={x:0,z:11,t:0};path=[[-1.5,-2.4],[1.5,-2.4],[0,-7]]
+  wall(-3.8,4,.25,23)
+  if(id===22)items.push(obj('car',.9,1))
+  else{items.push(obj('car',2.22,.4,pi/2));wall(3.2,7,.2,8)}
+ }else if(id===28||id===29){
+  const sign=id===28?1:-1
+  p={x:-sign*.46,z:6,t:0}
+  const length=4*Math.acos(1-.46/8)
+  path=[[sign*1.5,-length],[-sign*1.5,-length],[0,8*Math.sin(length/4)]]
+  items.push(obj('car',-3.1,4.9),obj('car',3.1,4.9))
+ }else if(id===30){
+  const level=course(9)
+  level.items.push(obj('pillar',1.42,4.85))
+  return level
+ }else if(id===13||id===16){
+  const r=7.6,wheel=-1.5*Math.atan(2.7/r)/Math.atan(2.7/4)
+  p={x:r,z:5,t:0};path=[[0,-1],[wheel,-r*pi*1.5],[0,-9]]
+  for(let j=-3;j<72;j++){
+   const t=(j+.5)*pi/48
+   for(const radius of [5.35,10.25])items.push(obj('wall',radius*Math.cos(t),4-radius*Math.sin(t),t,.24,radius*pi/48+.035))
+  }
+  for(const z of [9.35,14.25])wall(6.95,z,13.9,.24)
+  wall(13.9,11.8,.2,5)
+ }else if(id===14){
+  p={x:0,z:-2,t:0};path=[[0,7.1]]
+  for(const x of [-1,1])items.push(obj('pillar',x*1.55,1.4),obj('car',x*3.2,4))
+  wall(0,6.8,13,.3)
+ }else if(id===15)return course(9, true)
+ else if(id===8){
+  p={x:3.25,z:6.6,t:0}
+  path=[[-1.5,-4*a],[0,-b],[1.5,-4*a],[0,-1.75]]
+  items.push(obj('car',3.25,-1.05),obj('car',3.25,11.6),obj('curb',4.85,4,0,.26,24))
+ }else if(id===11){
+  p={x:2,z:9,t:0}
+  path=[[0,-3],[-1.5,-5*pi/3],[1.5,2*pi/3],[-1.5,-5*pi/3],[0,-4]]
+  for(const x of [-4.85,4.85])wall(x,4,.3,24)
+ }else if(id===10){
+  p={x:-4,z:10,t:0};path=[[0,-4],[1.5,-2*pi],[0,-5]]
+  wall(-6.6,7,.24,17);wall(3,-.65,19,.25)
+  wall(-1.5,10,.25,11);wall(6.25,4.5,15.75,.25)
+ }else if(id===9||id===7){
+  p=id===9?{x:0,z:5.65,t:0}:{x:6,z:.55,t:pi/2}
+  path=id===9?[[0,-1.1],[1.5,-2*pi],[0,-3]]:[[0,-2],[1.5,-2*pi],[0,-1.1]]
+  for(const x of [-3.1,3.1])items.push(obj('car',x,4.8))
+ }else{
+  const bay=obj('bay',0,4,.58)
+  const ego={...obj('ego',0,0,.58+(id===12?pi:0)),...world(bay,0,-7)}
+  p=axle(ego);path=[[0,id===12?-7:7]]
+  for(const j of [-1,1]){
+   const pos=world(bay,3.1*j,0)
+   items.push(obj('bay',pos.x,pos.z,.58),obj('car',pos.x,pos.z,.58))
+  }
+ }
+ if(endWall)wall(0,-2,20,.25)
+ items.push(center(p))
+ for(const [wheel,d] of path)p=advance(p,d,wheel)
+ const end=center(p)
+ items.push({...obj('bay',end.x,end.z,end.t),target:true})
+ if(id===31){items.at(-1).w=2.8;items.at(-1).h=7}
+ if(id===23){items.at(-1).x=-.25;items.at(-1).side=.25}
+ if(id===25)items.at(-1).unmarked=true
+ return {items,path:path.map(([wheel,d])=>({wheel,len:Math.abs(d),dir:Math.sign(d)}))}
+}
+// Follow a known route only while the remaining path is still safe from this pose.
+export function remaining(p,initial,path,goal,hit){
+ let q=initial,best=.22,rest
+ for(let i=0;i<path.length;i++){
+  const n=path[i],steps=Math.ceil(n.len/.04)
+  for(let j=0;j<=steps;j++){
+   const error=Math.hypot(q.x-p.x,q.z-p.z)+2*Math.abs(q.t-p.t)
+   if(error<best){best=error;rest=[{...n,len:n.len*(1-j/steps)},...path.slice(i+1)].filter(v=>v.len>.025)}
+   if(j<steps)q=advance(q,n.dir*n.len/steps,n.wheel)
+  }
+ }
+ if(!rest)return null
+ q=p
+ for(const n of rest){
+  const steps=Math.ceil(n.len/.065)
+  for(let j=0;j<steps;j++){q=advance(q,n.dir*n.len/steps,n.wheel);if(hit(q))return null}
+ }
+ return inside(q,goal)?rest.map(n=>({...n})):null
+}

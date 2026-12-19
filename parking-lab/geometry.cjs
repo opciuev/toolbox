@@ -31,3 +31,34 @@ for(let i=0;i<9;i++){
  assert(inside(p,g))
 }
 console.log('6 orientations and 9 template routes passed')
+const {course,remaining,lessons}=moduleFor('courses.js')
+for(let id=6;id<lessons.length;id++){
+ const {items,path}=course(id),goal=goalFor(items),hit=p=>impact(center(p),items.filter(solid))
+ let p=axle(items.find(o=>o.kind==='ego'))
+ for(const step of path){
+  assert(remaining(p,axle(items.find(o=>o.kind==='ego')),path,goal,hit), 'route '+id)
+  for(let i=0;i<150;i++){
+   p=advance(p,step.dir*step.len/150,step.wheel)
+   assert(!hit(p),id+' '+JSON.stringify(p)+' '+hit(p))
+  }
+ }
+ assert(inside(p,goal))
+}
+const {demonstration}=moduleFor('demo.js')
+const {analyse,measure}=moduleFor('review.js')
+for(let i=6;i<lessons.length;i++){
+ const {items,path}=course(i),goal=goalFor(items),blocks=items.filter(solid)
+ const initial=axle(items.find(o=>o.kind==='ego'))
+ const demo=demonstration(initial,path,i,1)
+ const f=demo.sample(demo.total)
+ assert(inside(f.pose,goal)&&f.turn===0)
+ for(let j=0;j<400;j++)assert(!impact(center(demo.sample(demo.total*j/400).pose),blocks))
+ const a=analyse([{pose:initial},f],items,goal,()=>path)
+ assert.equal(a.score,100,i)
+}
+assert(Math.abs(measure({x:0,z:0,t:0},[obj('wall',0,-4,0,7,.2)])[0].gap-.6)<.001)
+console.log(lessons.length+' lessons, animated routes, full scores and bumper distance checked')
+
+const {sequence,places}=moduleFor('curriculum.js')
+const all=lessons.map((_,i)=>i)
+for(const ids of [sequence,places.flatMap(row=>row[2])])assert.deepEqual([...ids].sort((a,b)=>a-b),all)

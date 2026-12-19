@@ -1,42 +1,67 @@
+import {complete,passed,sequence} from './curriculum'
+import {demonstration,cornerPaths} from './demo'
+import {lessons,course,remaining} from './courses'
+import {homeScreen} from './home'
+import {analyse,askCoach,measure} from './review'
 import {editor,sample} from './editor'
-import {preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
+import {names,obj,preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
 import {advance,offset,inside,plan} from './planner'
 import {layout,render} from './scene'
 const $=id=>document.getElementById(id),pi=Math.PI,{sin,cos,abs}=Math
+let demo=null,environment='lot',lessonId=null,training=null,steeringEvent=null
 let par=false,s=1,teach=true,pose,turn,gear,cars,target,cones,stopped,history=[],dirty=true
 let goal,route,expected,travel=0,scaleInfo,rear=false
 const controls=new Map()
-const scenes=[['空场倒库','单侧有车','两侧夹车','靠墙车库'],['空位靠边','仅有前车','仅有后车','前后夹车']]
-let submitted=false,drill=null,level='full',guides=true,slow=false,mirrorPitch=[.27,.27]
+const scenes=[['空场倒库','单侧有车','两侧夹车','靠墙车库'],['空位靠边','仅有前车','仅有后车','前后夹车','花坛窄路']]
+let submitted=false,drill=null,level='full',guides=true,slow=false,mirrorPitch=[.27,.27],mirrorYaw=[0,0]
 let items=[],blocks=[],custom=null,frames=[],clock=0,previous=[]
 let mode=0,walls=[],slots=[]
 function scenario(isParallel){
+ environment=isParallel?'street':'lot';lessonId=training=null
  drill=null;custom=null;par=isParallel;mode=par?3:2
  $('scenario').replaceChildren(...scenes[+par].map((name,i)=>new Option(name,i,i===mode,i===mode)))
  start()
 }
-$('scenario').onchange=e=>{custom=null;mode=Number(e.target.value);start()}
+$('scenario').onchange=e=>{lessonId=training=null;custom=null;mode=Number(e.target.value);start()}
 
-function release(){controls.clear();aim=null;drag=null;document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'))}
+function record(kind){
+ const f={...snapshot(),kind}
+ frames.push(f);submitted=false
+ return f
+}
+function shiftGear(g){
+ if(gear===g)return
+ const event=record('换挡')
+ gear=event.to=g
+}
+function release(){
+ if([...controls.values()].includes('go'))record(stopped?'刹停':'停车')
+ steeringEvent=null
+ controls.clear();aim=null;drag=null;document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'))}
 function start(){
- release();stopped='';turn=0;gear=1;history=[];speed=0
+ if(training)delete training.resume
+ release();stopped='';turn=0;gear=training?.path[0].dir??1;history=[];speed=0
  $('learn').classList.toggle('active',!!drill)
- $('edit').classList.toggle('active',!!custom&&!drill)
+ $('edit').classList.toggle('active',!!custom&&!drill&&!training)
+ $('sessionTitle').hidden=!training
+ $('sessionTitle').textContent=training?lessons[lessonId][1]:''
  if(drill)turn=drill.start
+ $('edit').disabled=[13,16].includes(lessonId)
+ $('fullL').textContent=[13,16].includes(lessonId)?'弯道左打':'左打满'
  $('scenario').hidden=$('side').hidden=!!custom
  if(custom){
   $('bay').classList.remove('active');$('parallel').classList.remove('active')
   items=structuredClone(custom)
   pose=axle(items.find(o=>o.kind==='ego'))
-  $('mapbox').querySelector('small').textContent='自定义场地'
+  $('mapbox').querySelector('small').textContent=training?'目标位置':'自定义场地'
   mount();return
  }
  const a=40*pi/180,b=(3.25-8*(1-cos(a)))/sin(a)
  pose={x:par?0:5.75*s,z:par?6.6-8*sin(a)-b*cos(a)-1.75:.55,t:par?0:-s*pi/2}
  walls=[];cars=[];slots=[0]
  if(par){
-  if(mode&1)cars.push([3.25*s,-1.05,0xeaecee])
-  if(mode&2)cars.push([3.25*s,11.6,0xe56241])
+  if(mode&1||mode===4)cars.push([3.25*s,-1.05,0xeaecee])
+  if(mode&2||mode===4)cars.push([3.25*s,11.6,0xe56241])
  }else{
   cars.push([9.3*s,5.1,0x26588e],[-9.3*s,4.7,0xf1af34])
   if(mode===1||mode===2)cars.push([-3.1*s,4.7,0xe8e9ea])
@@ -56,6 +81,7 @@ function choose(x,z){
  target=par?[3.25*s,5.5,2.8,7]:[x,4.55,3.1,5.1]
  cones=par||mode===3?[]:[[-4.88,3.1],[-4.88,7.2],[4.88,3.1],[4.88,7.2]]
  items=preset(pose,par,s,cars,cones,walls,slots,target,goal)
+ if(par&&mode===4)items.push(obj('bed',-s*2.65,3,0,1.1,17))
  mount()
 }
 function snapshot(){return {pose:{...pose},turn,gear,time:clock,stopped}}
@@ -63,7 +89,7 @@ function mount(){
  items=ordered(items);blocks=items.filter(solid)
  goal=goalFor(items)
  submitted=false;clock=0;frames=[snapshot()];previous=[];history=[]
- lastView="";layout(items);dirty=true
+ lastView="";layout(items,environment,s);dirty=true
  route=null;expected=null;travel=0;invalidateAI()
 }
 function move(p,d){return advance(p,d,turn)}
@@ -72,7 +98,12 @@ function collision(p){
  return impact(center(p),blocks)
 }
 function arrived(){return inside(pose,goal)&&abs(turn)<.03}
-function findRoute(){
+function findRoute(pose=frames.at(-1).pose,limit){
+ if(training){
+  const path=remaining(pose,frames[0].pose,training.resume||training.path,goal,collision)
+  if(path)return path
+  if([13,16].includes(lessonId))return null
+ }
  // Prefer a smooth approach if we are on the starting lane.
  const a=40*pi/180,b=(3.25-8*(1-cos(a)))/sin(a)
  const shift=par?6.6-8*sin(a)-b*cos(a)-pose.z:(pose.x-goal.x)*s-4
@@ -83,10 +114,10 @@ function findRoute(){
   for(const [w,d] of list)for(let j=0;j<55;j++){p=advance(p,d/55,w);if(collision(p))ok=false}
   if(ok&&inside(p,goal))return list.filter(([,d])=>abs(d)>.03).map(([wheel,d])=>({wheel,len:abs(d),dir:Math.sign(d)}))
  }
- return plan(pose,goal,collision)
+ return plan(pose,goal,collision,limit)
 }
 function refresh(){
- expected={...pose};travel=0;route=inside(pose,goal)?[]:findRoute()
+ expected={...pose};travel=0;route=inside(pose,goal)?[]:findRoute(pose)
 }
 function follow(dist){
  travel+=dist
@@ -100,7 +131,9 @@ const dir=n=>n>0?'右':'左'
 const fmt=n=>Number(abs(n).toFixed(2))
 function steer(n){
  if(stopped)return
+ if(n!==turn&&!steeringEvent)steeringEvent=record('转向')
  turn=Math.min(1.5,Math.max(-1.5,n));if(abs(turn)<1e-8)turn=0
+ if(steeringEvent)steeringEvent.to=turn
  dirty=true
 }
 let speed=0,aim=null,drag=null,heldTime=0,lastView=""
@@ -134,7 +167,7 @@ function advice(){
    const hit=collision(move(pose,gear*i*.08))
    if(hit)return ['接近障碍物','按当前方向约 '+(i*.08).toFixed(2)+' 米会'+hit]
   }
-  return [turn?'方向盘向'+dir(turn)+' '+fmt(turn)+' 圈':'车轮已回正','自己控制停车点，完成后点「停好了」。']
+  return [turn?'方向盘向'+dir(turn)+' '+fmt(turn)+' 圈':'车轮已回正','自己控制停车点，完成后点「复盘」。']
  }
  if(!goal)return [stopped||'自由驾驶',turn?(gear===1?'倒车，车尾向':'前进，车头向')+dir(turn)+'偏。向'+dir(-turn)+'转 '+fmt(turn)+' 圈回正。':'可直接开车，或在场地编辑器里指定目标。']
  const e=offset(pose,goal)
@@ -152,7 +185,7 @@ function advice(){
  }
  if(!n)return ['暂未找到可行路线','换挡调整或点撤回。'+err]
  const diff=n.wheel-turn,op=n.dir>0?'倒车':'前进',delta=n.len.toFixed(1)
- const steering=n.wheel===0?'回正':dir(n.wheel)+(abs(n.wheel)===1.5?'打满':'打 0.75 圈')
+ const steering=n.wheel===0?'回正':dir(n.wheel)+(abs(n.wheel)===1.5?'打满':'打 '+fmt(n.wheel)+' 圈')
  if(abs(diff)>.035)return [(speed?'先停，':'')+'向'+dir(diff)+'打 '+fmt(diff)+' 圈',steering+'后'+op+'约 '+delta+' 米。'+(n.wheel&&n.dir>0?'看'+dir(n.wheel)+'镜，留意车尾。':'注意两侧间距。')]
  const next=route[1]
  if(speed&&n.dir!==gear)return ['先松开，再换挡',op+'约 '+delta+' 米，注意观察两侧。']
@@ -160,8 +193,20 @@ function advice(){
  return [(n.dir!==gear?'换挡':'')+op+'约 '+delta+' 米',next?'到点松开，再'+(n.dir!==next.dir?'换挡，':'')+(next.wheel===n.wheel?'保持方向':next.wheel===0?'回正':'向'+dir(next.wheel-n.wheel)+'打 '+fmt(next.wheel-n.wheel)+' 圈')+'。':'接近目标时松开，自己控制停车点。']
 }
 function info(){
- const [msg,tip]=advice()
- $('step').textContent=stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
+ let [msg,tip]=demo?[demo.frame.title,demo.frame.tip]:advice()
+ if((demo||teach)&&lessonId===31)tip+=' 距路沿 '+Math.round(measure(pose,blocks.filter(o=>o.kind==='curb'))[0].gap*100)+' 厘米。'
+ if((teach||demo)&&[17,18,19,32].includes(lessonId)&&!stopped){
+  const body=center(pose)
+  const side=lessonId===32?-1:1
+  const diff=z=>Math.round((1.55-side*world(body,side*.9,z).x)*100)
+  tip=dir(side)+'边线 · 车头 '+diff(-2.2)+' / 车尾 '+diff(2.2)+' 厘米。'+tip
+ }
+ if([13,16].includes(lessonId)&&teach&&!stopped&&route?.[0]?.wheel)tip='点「弯道左打」可设参考角度。'+tip
+ if(par&&mode===4&&!custom&&teach&&!stopped){
+  const gap=2.1+s*pose.x-1.1*s*sin(pose.t)-.9*abs(cos(pose.t))-2.2*abs(sin(pose.t))
+  if(gap<.68)tip=dir(-s)+'前角靠近花坛，横向余量约 '+Math.round(gap*100)+' 厘米。'+tip
+ }
+ $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
  $('action').textContent=msg;$('hint').textContent=tip
  if(drill?.task&&msg==='方向正确'){
   const next=document.createElement('button');next.id='nextDrill';next.textContent='下一题'
@@ -170,14 +215,15 @@ function info(){
  if(stopped){let btn=document.createElement('button');btn.textContent=stopped==='停车成功'?'再练一次':'退回上一步';btn.onclick=stopped==='停车成功'?start:undo;$('hint').replaceChildren(btn)}
  for(let id of ['l','r'])$(id).querySelector('small').textContent='¼ 圈'
  if(enabled&&!($('settings').open))aiStatus()
- explain(msg,tip)
+ if(!demo)explain(msg,tip)
  $('wheel').style.transform='rotate('+turn*360+'deg)'
  $('num').innerHTML=turn?fmt(turn).toFixed(2)+'<span>'+dir(turn)+'打 · 圈</span>':'0.00<span>已回正</span>'
  $('speed').innerHTML=(speed*3.6).toFixed(1)+' <span>km/h</span>'
  $('reverse').classList.toggle('active',gear===1);$('forward').classList.toggle('active',gear===-1)
- $('go').innerHTML=gear===1?'按住倒车 <kbd>↓</kbd>':'按住前进 <kbd>↑</kbd>'
+ $('go').innerHTML=demo?(speed?'示范行驶中':'已停车'):gear===1?'按住倒车 <kbd>↓</kbd>':'按住前进 <kbd>↑</kbd>'
 }
 function undo(){
+ release()
  let m=history.pop();if(!m)return start()
  frames.length=m[3];clock=frames.at(-1).time;route=null;speed=0;
  ;[pose,turn,gear]=m;stopped='';release();dirty=true;expected=null;invalidateAI()
@@ -186,15 +232,19 @@ function mapDraw(){
  if($('map').hidden)return
  let a=$('map'),c=a.getContext('2d'),w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2
  const g=goal||pose
- const large=$('mapbox').classList.contains('large')
+ const large=$('mapbox').classList.contains('large')||[13,16].includes(lessonId)
  const X=large?0:(pose.x+g.x)/2,Z=large?4:par&&!custom?5.2:(pose.z+g.z)/2
  const scale=large?Math.min(w/30,h/26):Math.min(w/Math.max(16,abs(pose.x-g.x)+9),h/Math.max(par&&!custom?Math.max(19,2*abs(pose.z-Z)+7):13,abs(pose.z-g.z)+8))
  scaleInfo={X,Z,scale,w,h}
  c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-X,-Z)
  c.lineWidth=.08;c.strokeStyle='#b6974d';c.strokeRect(-14,-8,28,24)
- for(const o of items)if(o.kind!=='ego')drawObject(c,o,scale)
+ for(const o of items)if(o.kind!=='ego'&&!o.unmarked)drawObject(c,o,scale)
+ if(demo){
+  const n=demo.segments[demo.frame.index]
+  cornerPaths(c,n.pose,n,scale)
+ }
  drawObject(c,center(pose),scale)
- if(!guides)return
+ if(!guides||demo)return
  const front=world(center(pose),0,-1.6)
  for(const j of [-1,1]){
   c.save();c.translate(front.x+j*.87*cos(pose.t),front.z-j*.87*sin(pose.t));c.rotate(-pose.t+turn/1.5*Math.atan(2.7/4))
@@ -205,20 +255,20 @@ function mapDraw(){
 }
 function press(key,val,g){
  if(stopped)return
- if(g)gear=g
+ if(g)shiftGear(g)
  if(['fullL','center','fullR','l','r'].includes(val)){
   heldTime=0
   const d=val==='l'?-1:1
-  let target={fullL:-1.5,center:0,fullR:1.5}[val]
+  let target={fullL:[13,16].includes(lessonId)?training.path[1].wheel:-1.5,center:0,fullR:1.5}[val]
   if(target===undefined)target=Math.max(-1.5,Math.min(1.5,(aim??turn)+d*.25))
   if(drag)return
-  aim=target
+  steeringEvent=null;aim=target
  }
  if(val==='go')submitted=false
- if(val==='go'&&!controls.has(key))history.push([{...pose},turn,gear,frames.length])
+ if(val==='go'&&![...controls.values()].includes('go')){history.push([{...pose},turn,gear,frames.length]);record('起步')}
  controls.set(key,val);$(val).classList.add('held');dirty=true
 }
-function up(k){let v=controls.get(k);controls.delete(k);if(v)$(v).classList.remove('held')}
+function up(k){let v=controls.get(k);controls.delete(k);if(v==='go'&&![...controls.values()].includes('go'))record('停车');if(v)$(v).classList.remove('held')}
 for(let id of ['l','r','center','fullL','fullR','go']){
  let el=$(id)
  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);press(e.pointerId,id)}
@@ -232,7 +282,7 @@ wheel.onpointerdown=e=>{
  wheel.setPointerCapture(e.pointerId)
  const b=wheel.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2
  const x=e.clientX-cx,y=e.clientY-cy
- aim=null;dirty=true
+ steeringEvent=null;aim=null;dirty=true
  drag={id:e.pointerId,cx,cy,size:b.width,x,y,slide:Math.hypot(x,y)<b.width*.215}
 }
 function track(e){
@@ -258,23 +308,24 @@ wheel.onlostpointercapture=e=>{
  steer(abs(turn)<.005?0:turn)
 }
 $('map').onclick=e=>{
- if(stopped||speed||!scaleInfo)return
+ if(demo||stopped||speed||!scaleInfo)return
  const {X,Z,w,h,scale}=scaleInfo,b=$('map').getBoundingClientRect()
  const x=X+((e.clientX-b.left)/b.width-.5)*w/scale,z=Z+((e.clientY-b.top)/b.height-.5)*h/scale
  if(custom){
+  if(training)return
   const bay=items.find(o=>{const p=local({x,z},o);return o.kind==='bay'&&abs(p.x)<o.w/2&&abs(p.z)<o.h/2})
   if(!bay)return
   const pt=world(bay,bay.side||0,bay.shift||0)
   if(blocks.some(o=>overlaps(o,{...pt,w:1.8,h:4.4,t:bay.t})))return
   for(const o of items)if(o.kind==='bay')o.target=o===bay
   for(const o of custom)if(o.kind==='bay')o.target=o.x===bay.x&&o.z===bay.z
-  goal=goalFor(items);route=null;expected=null;layout(items);invalidateAI();lastView='';dirty=true;return
+  goal=goalFor(items);route=null;expected=null;layout(items,environment,s);invalidateAI();lastView='';dirty=true;return
  }
  if(par&&abs(x-3.25*s)<1.6&&z>=2&&z<=9)choose(3.25*s,Math.max(4.55,Math.min(6.45,z)))
  else if(!par&&z>=2&&z<=7.1){const slot=slots.find(a=>abs(a-x)<=1.55);if(slot!==undefined)choose(slot,4.55)}
 }
-$('reverse').onclick=()=>{release();gear=1;dirty=true}
-$('forward').onclick=()=>{release();gear=-1;dirty=true}
+$('reverse').onclick=()=>{release();shiftGear(1);dirty=true}
+$('forward').onclick=()=>{release();shiftGear(-1);dirty=true}
 $('side').onclick=()=>{s=-s;start()}
 function changeLevel(value){
  level=value;teach=value==='full';expected=null;route=null;dirty=true;invalidateAI()
@@ -288,7 +339,7 @@ $('zoom').onclick=()=>{$('mapbox').classList.toggle('large');dirty=true}
 $('help').onclick=()=>{release();document.querySelector('dialog').showModal()}
 $('ok').onclick=()=>document.querySelector('dialog').close()
 onkeydown=e=>{
- if(document.querySelector('dialog[open]'))return
+ if(demo||document.querySelector('dialog[open]'))return
  let k=e.code,v={ArrowLeft:'l',ArrowRight:'r',KeyA:'l',KeyD:'r',Space:'center',ArrowDown:'go',ArrowUp:'go'}[k]
  if(v){e.preventDefault();if(!e.repeat)press(k,v,k==='ArrowDown'?1:k==='ArrowUp'?-1:0)}
 }
@@ -296,7 +347,8 @@ onkeyup=e=>up(e.code);onblur=release;onresize=()=>dirty=true
 let last=0
 function loop(now){
  const dt=Math.min(.08,(now-last)/1000);last=now
- if(!document.querySelector('dialog[open]')){
+ if(demo){if(demo.playing)showFrame(demo.time+dt*demo.rate)}
+ else if(!document.querySelector('dialog[open]')){
   update(dt)
   const f=frames.at(-1)
   if(speed||turn!==f.turn||gear!==f.gear||stopped!==f.stopped||pose.x!==f.pose.x||pose.z!==f.pose.z){
@@ -306,7 +358,7 @@ function loop(now){
  }
  if(dirty){
  let view=[pose.x,pose.z,pose.t,par,s,turn,rear,innerWidth,innerHeight].join()
- if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch);lastView=view}
+ if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch,mirrorYaw);lastView=view}
  mapDraw();info();dirty=false
  }
  requestAnimationFrame(loop)
@@ -316,7 +368,7 @@ $('camera').onclick=()=>{
  rear=!rear;document.body.classList.toggle('back',rear)
  $('camera').textContent=rear?'左右镜':'倒车影像';dirty=true
 }
-$('undo').onclick=()=>{if(history.length)undo()}
+$('undo').onclick=()=>{if(!demo&&history.length)undo()}
 const settings=$('settings')
 let apiKey='',enabled=false,version=0,latest='',spoken='',lastCall=-Infinity,calls=0,awaiting=false
 function invalidateAI(){
@@ -333,6 +385,7 @@ function aiStatus(){
  $('saveKey').textContent=apiKey?'更换密钥':'保存密钥'
 }
 function stopAI(){
+ judging?.abort()
  enabled=false;request?.abort();invalidateAI();aiStatus();dirty=true
 }
 $('ai').onclick=()=>{release();aiStatus();settings.showModal()}
@@ -349,7 +402,7 @@ function saveKey(){
 $('saveKey').onclick=saveKey
 $('enable').onclick=()=>{
  if((!apiKey||$('keyInput').value)&&!saveKey())return
- if(!teach)changeLevel('full')
+ if(!teach&&!mirrorOnly)changeLevel('full')
  enabled=true;calls=0;lastCall=-Infinity;invalidateAI();aiStatus()
  settings.close();dirty=true
 }
@@ -386,28 +439,171 @@ function explain(msg,tip){
   $('comment').textContent=({'401':'密钥无效，请更换','402':'AI 余额不足','429':'请求频繁，请稍后开启'})[e.message]||'AI 暂不可用，继续本地提示'
  }).finally(()=>{clearTimeout(timeout);request=null;awaiting=false;dirty=true})
 }
-const openEditor=editor(data=>{drill=null;custom=data;start()})
+const openEditor=editor(data=>{training=lessonId=null;drill=null;custom=data;start()})
 $('edit').onclick=()=>{
  release();speed=0;dirty=true
  openEditor(items.map(o=>o.kind==='ego'?center(pose):o))
 }
 
 const report=$('report'),slider=$('timeline')
+let run,judging,archived=false
+const savedRun='parking.replays.1'
+let runId=0
+function saved(){
+ try{return JSON.parse(localStorage.getItem(savedRun)||'[]')}catch{return []}
+}
+function storeRun(){
+ const records=saved()
+ const i=records.findIndex(o=>o.id===run.id)
+ if(i===-1)records.unshift(run)
+ else records[i]=run
+ records.splice(8)
+ while(records.length){
+  try{localStorage.setItem(savedRun,JSON.stringify(records));return}
+  catch{if(records.at(-1).id===run.id)break;records.pop()}
+ }
+ $('detail').textContent+=' 存储空间不足，本次仅在页面内可回看。'
+}
+function openLast(){
+ const records=saved()
+ if(!records.length){$('archive').textContent='暂无复盘';return}
+ const menu=$('savedRuns')
+ menu.replaceChildren(...records.map((r,i)=>new Option(new Date(r.id).toLocaleString('zh-CN')+' · '+r.name+(r.score===null?'':' · '+r.score+' 分'),i)))
+ menu.onchange=()=>{stopReplay();judging?.abort();judging=null;showRun(records[+menu.value],true)}
+ showRun(records[0],true)
+}
+function showRun(data,old=false){
+ run=data;archived=old;$('savedRuns').hidden=!old
+ $('grade').textContent=(run.score===null?'':run.score+' 分 · ')+run.result
+ $('summary').textContent=run.summary
+ $('detail').textContent=run.name+' · '+run.detail
+ $('counts').textContent=run.events.length+' 次操作 · '+run.distance+' 米　'+Object.entries(run.counts).map(([k,v])=>k+v).join(' ')
+ $('events').replaceChildren()
+ run.events.forEach((e,i)=>{
+  const b=document.createElement('button')
+  b.textContent=(i+1)+'　'+e.actual+'　'+e.time.toFixed(1)+'s'
+  b.onclick=()=>{stopReplay();slider.value=e.index;review()}
+  $('events').append(b)
+ })
+ $('branch').hidden=$('retry').hidden=old
+ $('nextLesson').hidden=old||!run.passed||passed().size===sequence.length
+ $('resume').textContent=old?'返回首页':'继续驾驶'
+ $('judge').disabled=false
+ $('judge').hidden=run.score===null||!run.events.length
+ $('judgement').textContent=run.ai||''
+ slider.max=String(run.frames.length-1);slider.value=slider.max
+ if(!report.open)report.showModal()
+ report.scrollTop=0;review()
+}
+$('judge').onclick=async()=>{
+ if(!apiKey){$('judgement').textContent='请先保存密钥，返回复盘后再点评。';$('ai').click();return}
+ const controller=judging=new AbortController(),current=run
+ const timer=setTimeout(()=>controller.abort(),35000)
+ $('judge').disabled=true;$('judgement').textContent='正在分析操作与转向时机…'
+ try{
+  const answer=await askCoach(apiKey,current,controller.signal)
+  if(judging!==controller)return
+  current.ai=answer;$('judgement').textContent=answer;storeRun()
+ }catch(e){
+  if(judging===controller)$('judgement').textContent='点评未完成，'+(controller.signal.aborted?'请求超时':e.message)+'。本地复盘可继续使用。'
+ }finally{clearTimeout(timer);if(judging===controller){judging=null;$('judge').disabled=false}}
+}
+function stepAction(direction){
+ const i=direction>0?run.events.findIndex(e=>e.index>+slider.value):run.events.findLastIndex(e=>e.index<+slider.value)
+ if(i<0){stopReplay();slider.value=direction>0?slider.max:0;review()}
+ else $('events').children[i].click()
+}
+$('prevAction').onclick=()=>stepAction(-1)
+$('nextAction').onclick=()=>stepAction(1)
 function review(){
+ const {frames,items}=run,oldTrace=archived?[]:previous
+ const selected=run.events.findLastIndex(e=>e.index<=+slider.value)
+ const e=run.events[selected]
+ $('compare').textContent=e?'第 '+(selected+1)+' 步 · '+e.actual+'。参考操作：'+e.tip:'起点 · 点击操作可定位到动作开始前。'
+ const list=$('events')
+ if(list.dataset.active!==String(selected)||!list.querySelector('.selected')){
+  list.querySelector('.selected')?.classList.remove('selected')
+  const b=list.children[selected]
+  if(b){b.classList.add('selected');list.scrollTop=b.offsetTop-list.clientHeight/2+b.offsetHeight/2}
+  list.dataset.active=selected
+ }
+
  const f=frames[+slider.value],a=$('trace'),c=a.getContext('2d')
  const w=a.width=a.clientWidth*2,h=a.height=a.clientHeight*2
  const scale=Math.min(w/30,h/26)
  c.translate(w/2,h/2);c.scale(scale,scale);c.translate(0,-4)
  c.strokeStyle='#aa8c51';c.lineWidth=.08;c.strokeRect(-14,-8,28,24)
  for(const o of items)if(o.kind!=='ego')drawObject(c,o,scale)
- for(const [line,col] of [[previous,'#e68878'],[frames,'#86aabc'],[frames.slice(0,+slider.value+1),'#ffd059']]){
+ for(const [line,col] of [[oldTrace,'#e68878'],[frames,'#86aabc'],[frames.slice(0,+slider.value+1),'#ffd059']]){
   c.beginPath();for(const k of line)c.lineTo(k.pose.x,k.pose.z)
   c.lineWidth=.14;c.strokeStyle=col;c.stroke()
  }
+ if(e?.step){
+  const n=e.step,p=frames[e.index].pose
+  c.beginPath()
+  for(let i=0;i<=50;i++){const q=advance(p,n.len*n.dir*i/50,n.wheel);c.lineTo(q.x,q.z)}
+  c.setLineDash([.28,.14]);c.strokeStyle='#64f6c9';c.lineWidth=.15;c.stroke();c.setLineDash([])
+ }
  drawObject(c,center(f.pose),scale)
+ if(run.ghost&&+slider.value===frames.length-1){
+  c.save();c.translate(run.ghost.x,run.ghost.z);c.rotate(-run.ghost.t)
+  c.fillStyle='#c997ff55';c.fillRect(-.9,-2.2,1.8,4.4)
+  c.strokeStyle='#dcafff';c.lineWidth=.14;c.setLineDash([.3,.14]);c.strokeRect(-.9,-2.2,1.8,4.4);c.restore()
+ }
  $('moment').textContent=f.time.toFixed(1)+' 秒 · '+(f.gear===1?'倒挡':'前进')+' · '+(f.turn?dir(f.turn)+'打 '+fmt(f.turn)+' 圈':'已回正')+(f.stopped?' · '+f.stopped:'')
 }
-$('finish').onclick=()=>{
+let mirrorOnly=false,prior,ghost,answer=''
+function practiceMode(on){
+ if(mirrorOnly===on)return
+ if(on)prior={level,guides,map:!$('map').hidden}
+ mirrorOnly=on
+ document.body.classList.toggle('blind',on)
+ $('blindMode').checked=$('blindHome').checked=on
+ if(on&&rear)$('camera').click()
+ for(const id of ['level','guides','overview'])$(id).disabled=on
+ setOverview(on?false:prior.map,false)
+ guides=$('guides').checked=on?false:prior.guides
+ changeLevel(on?'none':prior.level);repaint()
+}
+$('blindMode').onchange=e=>practiceMode(e.target.checked)
+function guess(){
+ release();speed=0;dirty=true
+ for(const k of ['guessX','guessT','guessGap'])$(k).value=''
+ for(const k of ['guessX','guessT'])$(k).parentNode.hidden=!goal
+ $('measured').textContent=answer=''
+ $('guess').showModal()
+}
+function reveal(){
+ let lines=[]
+ ghost=null
+ if(goal){
+  const e=offset(pose,goal)
+  const gx=$('guessX').value,gt=$('guessT').value
+  if(gx!==''||gt!==''){
+   const q=world(goal,gx===''?e.x:+gx*.52,e.z)
+   ghost=obj('ego',q.x,q.z,gt===''?pose.t:goal.t-gt*.18)
+   lines.push('复盘末帧紫色虚框示意你的判断，蓝车为实际位置')
+  }
+  for(const [id,name,v,band,unit] of [['guessX','中心',e.x*100,10,' 厘米'],['guessT','车头',-e.t*180/pi,2,'°']]){
+   const estimated=$(id).value,sign=abs(v)<=band?0:Math.sign(v)
+   const actual=sign?'偏'+dir(v)+' '+abs(v).toFixed(1)+unit:(id==='guessX'?'居中':'平行')
+   lines.push(name+actual+(estimated===''?'':Number(estimated)===sign?' · 判断正确':' · 再对照两侧镜子'))
+  }
+ }
+ const distances=measure(pose,blocks)
+ const estimate=$('guessGap').value
+ if(distances.length){
+  lines.push('最近间隙约 '+Math.round(distances[0].gap*100)+' 厘米'+(estimate!==''?'，估计误差 '+Math.round(abs(Number(estimate)-distances[0].gap*100))+' 厘米':''))
+  lines.push(distances.slice(0,3).map(o=>o.direction+'侧'+names[o.kind]+' '+Math.round(o.gap*100)+' 厘米').join(' · '))
+ }else lines.push('场内没有可测障碍物')
+ answer=$('measured').textContent=lines.join('。\n')
+}
+$('measure').onclick=guess
+$('finish').onclick=()=>{answer='';ghost=null;if(mirrorOnly)guess();else finishRun()}
+$('reveal').onclick=reveal
+$('backDrive').onclick=()=>$('guess').close()
+$('toReport').onclick=()=>{reveal();$('guess').close();finishRun()}
+function finishRun(){
  release();speed=0;dirty=true
  frames.push(snapshot())
  const me=center(pose),box=goal?.box
@@ -417,22 +613,36 @@ $('finish').onclick=()=>{
   const wrong=items.some(o=>o.kind==='bay'&&!o.target&&Math.min(...edges(me,o))>=0)
   result=stopped||(wrong?'停错车位':Math.min(...gaps)<0?'车身未完全入位':angle>5?'已入位，调整朝向':'停车成功')
   const e=offset(pose,goal)
+  if(lessonId===31&&!inside(pose,goal)&&!stopped&&Math.min(...gaps)>=0&&e.x<-.26)result='已在车位内，仍需靠右'
   detail='车位左、右、前、后余量（厘米） '+gaps.map(d=>Math.round(d*100)).join(' / ')+'。夹角 '+angle.toFixed(1)+'°。'+(abs(e.x)>.05?'距期望位置偏'+dir(e.x)+' '+Math.round(abs(e.x)*100)+' 厘米。':'')+(Math.min(...gaps)<0?'负数为越界。':'')+(abs(turn)>.03?'注意回正。':'')
  }
  if(drill?.task&&!stopped){result=abs(turn-drill.target)<.035?'方向正确':'再试一次';detail='目标为'+(drill.target?dir(drill.target)+'打 '+abs(drill.target)+' 圈':'回正')+'。'}
  if(!submitted){
+  runId=Date.now()
   try{
    const log=JSON.parse(localStorage.getItem('parking.sessions')||'[]')
    log.unshift({result,time:Date.now(),level,scene:drill?drill.kind:custom?'自定义':scenes[+par][mode]})
    localStorage.setItem('parking.sessions',JSON.stringify(log.slice(0,100)));submitted=true
   }catch{}
  }
- $('grade').textContent=result
- $('detail').textContent=detail+' 拖动回放进度，选择重试位置。'+(previous.length?'红线为上次轨迹。':'')
- slider.max=slider.value=String(frames.length-1);slider.value=slider.max
- report.showModal();review()
+ const metrics=analyse(frames,items,goal,findRoute,drill?.task?drill:null)
+ const name=lessonId!==null?lessons[lessonId][1].replace(/[左右]/g,v=>s<0&&lessonId<=5?(v==='左'?'右':'左'):v):drill?'专项练习':custom?'自由练习':scenes[+par][mode]
+ detail+=' '+metrics.extra+' '+answer+(previous.length?' 砖红色为上次轨迹。':'')
+ if(goal&&!drill?.task&&Math.abs(offset(pose,goal).t)<.35&&Math.abs(offset(pose,goal).z)<2.6){
+  const e=offset(pose,goal)
+  if(Math.abs(e.t)>.055)detail+=' 先调直。车头偏'+dir(-e.t)+'，停车观察两侧，确认有空间后小幅修正。'
+  else if(Math.abs(e.x)>.26)detail+=' 车身已平行，整体偏'+dir(e.x)+'。可练向'+dir(-e.x)+'平移。'
+  else if(Math.abs(turn)>.03)detail+=' 车身方向已对齐，方向盘还需回正。'
+ }
+ if(lessonId===23&&Math.abs(offset(pose,goal).z)<1){
+  const neighbor=items.find(o=>o.kind==='car'&&o.x<0)
+  detail+=' 驾驶侧邻车最近间隙 '+Math.round(measure(pose,[neighbor])[0].gap*100)+' 厘米。'
+ }
+ const success=lessonId!==null&&goal&&!stopped&&arrived()&&Number(metrics.distance)>.02
+ if(success)complete(lessonId)
+ showRun({...metrics,frames,items,name,result,detail,ghost,id:runId,passed:success})
+ if(metrics.events.length)storeRun()
 }
-slider.oninput=review
 $('retry').onclick=()=>{report.close();start()}
 $('resume').onclick=()=>report.close()
 $('branch').onclick=()=>{
@@ -440,11 +650,13 @@ $('branch').onclick=()=>{
  let i=+slider.value
  while(i>0&&frames[i].stopped)i--
  const f=frames[i]
- submitted=false;previous=frames;frames=frames.slice(0,i+1);clock=f.time
+ submitted=false;previous=frames;frames=frames.slice(0,i+1);if(f.kind)frames[i]={...f,kind:undefined,to:undefined};clock=f.time
  pose={...f.pose};turn=f.turn;gear=f.gear;speed=0;stopped='';history=[]
  expected=null;route=null;invalidateAI();report.close();dirty=true
 }
 function beginLesson(kind){
+ environment="lot"
+ lessonId=training=null
  $('lesson').close()
  const sign=Math.random()<.5?-1:1
  drill={kind,start:0}
@@ -501,6 +713,7 @@ $('overview').onchange=e=>setOverview(e.target.checked)
 $('toggleMap').onclick=()=>setOverview($('map').hidden)
 try{setOverview(localStorage.getItem(overviewPreference)!=='false',false)}catch{}
 $('slow').onchange=e=>slow=e.target.checked
+for(const [i,id] of ['leftYaw','rightYaw'].entries())$(id).oninput=e=>{mirrorYaw[i]=Number(e.target.value)*pi/180;repaint()}
 for(const [i,id] of ['leftPitch','rightPitch'].entries()){
  $(id).oninput=e=>{mirrorPitch[i]=Number(e.target.value)*pi/180;repaint()}
  const el=document.querySelectorAll('.mirror')[i]
@@ -508,8 +721,10 @@ for(const [i,id] of ['leftPitch','rightPitch'].entries()){
 }
 let replay=0,rate=1
 function stopReplay(){clearInterval(replay);replay=0;$('playTrace').textContent='播放'}
-report.onclose=stopReplay
+report.onclose=()=>{stopReplay();judging?.abort();judging=null;dirty=true}
+new ResizeObserver(()=>{if(report.open&&run)review()}).observe($('trace'))
 $('playTrace').onclick=()=>{
+ const frames=run.frames
  if(replay)return stopReplay()
  if(+slider.value===frames.length-1)slider.value=0
  $('playTrace').textContent='暂停'
@@ -522,4 +737,69 @@ $('playTrace').onclick=()=>{
 }
 $('slower').onclick=()=>{rate=rate===1?.5:1;$('slower').textContent=rate+'×'}
 slider.oninput=()=>{stopReplay();review()}
-scenario(false);requestAnimationFrame(loop)
+function showFrame(seconds){
+ demo.time=Math.max(0,Math.min(demo.total,seconds))
+ if(demo.time>=demo.total)demo.playing=false
+ const f=demo.sample(demo.time)
+ pose=f.pose;gear=f.gear;turn=f.turn;speed=demo.playing?f.speed:0
+ demo.frame=f;dirty=true
+ $('trackKey').textContent=demo.segments[f.index].wheel&&!$('map').hidden?'绿 · 内后轮　橙 · 外前角':''
+ $('progress').textContent=(f.index+1)+' / '+demo.segments.length
+ $('showTime').textContent=demo.time.toFixed(1)+' s'
+ $('seekShow').value=demo.time
+ $('pauseShow').textContent=demo.playing?'暂停':demo.time>=demo.total?'再看':'播放'
+}
+function demonstrate(){
+ const path=findRoute(pose)
+ if(!path?.length)return
+ demo=demonstration({...pose},path,lessonId,s)
+ document.body.classList.add('showing')
+ $('showBar').hidden=false
+ $('showRate').textContent='1×'
+ $('seekShow').max=demo.total
+ showFrame(0);lastView=''
+}
+function leaveDemo(take){
+ const remainingPath=demo.frame.remaining
+ demo=null;document.body.classList.remove('showing');$('showBar').hidden=true
+ speed=0;lastView='';dirty=true
+ $('mapbox').classList.remove('large')
+ if(take){
+  clock=0;history=[];frames=[snapshot()];submitted=false
+  expected={...pose};travel=0;route=remainingPath
+  if(training)training={...training,resume:remainingPath}
+ }else start()
+}
+$('pauseShow').onclick=()=>{
+ demo.playing=!demo.playing
+ showFrame(demo.time>=demo.total?0:demo.time)
+}
+$('seekShow').oninput=e=>{demo.playing=false;showFrame(+e.target.value)}
+function jump(d){
+ demo.playing=false
+ const i=Math.max(0,Math.min(demo.segments.length-1,demo.frame.index+d))
+ showFrame(demo.segments[i].start)
+}
+$('prevStep').onclick=()=>jump(-1)
+$('nextStep').onclick=()=>jump(1)
+$('showRate').onclick=()=>{demo.rate=demo.rate===1?2:demo.rate===2?.5:1;$('showRate').textContent=demo.rate+'×'}
+$('take').onclick=()=>leaveDemo(true)
+$('own').onclick=()=>leaveDemo(false)
+$('demoHome').onclick=()=>{leaveDemo(false);$('homeBtn').click()}
+function launch(id,side,watch=false){
+ practiceMode($("blindHome").checked)
+ s=side
+ scenario(id<5)
+ lessonId=id
+ if([14,15,20,24,30].includes(id))environment='garage'
+ if(id===13||id===16||id===21)environment=({13:'ramp',16:'roof',21:'hill'})[id]
+ if([8,26,31].includes(id))environment="street"
+ if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
+ if(id>=6){training=course(id);custom=training.items}
+ start()
+ if(rear)$('camera').click()
+ if(watch)demonstrate()
+}
+scenario(false)
+homeScreen(launch,()=>{release();speed=0},(edit,env)=>{environment=env;training=lessonId=null;drill=null;custom=[obj('ego',0,0)];start();if(edit)$('edit').click()},openLast)
+requestAnimationFrame(loop)

@@ -1,0 +1,63 @@
+import {advance} from './planner'
+const steering=n=>Math.abs(n)<.001?'回正':(n>0?'右打':'左打')+(Math.abs(n)===1.5?'满':Math.abs(n).toFixed(2)+' 圈')
+export function demonstration(initial,path,id,side){
+ let pose=initial,turn=0,total=0
+ const segments=[]
+ for(const n of [...path,{wheel:0,len:0,dir:path.at(-1).dir}]){
+  const steeringTime=Math.abs(n.wheel-turn)/1.6,travelTime=n.len/1.1
+  const duration=.9+steeringTime+travelTime+1
+  segments.push({...n,pose,turn,start:total,steeringTime,travelTime,duration})
+  total+=duration
+  pose=advance(pose,n.len*n.dir,n.wheel);turn=n.wheel
+ }
+ function sample(seconds){
+  const index=Math.max(0,segments.findLastIndex(n=>n.start<=seconds))
+  const n=segments[index],dt=seconds-n.start-.9
+  const fraction=Math.max(0,Math.min(1,dt/(n.steeringTime||.01)))
+  const u=Math.max(0,Math.min(1,(dt-n.steeringTime)/(n.travelTime||.01)))
+  const v=u*u*(3-2*u)
+  const p=advance(n.pose,v*n.len*n.dir,n.wheel)
+  const done=index===segments.length-1,driving=u>0&&u<1
+  const op=n.dir>0?'倒车':'前进'
+  let tip=n.wheel?(n.dir>0?'看车尾切入，留意另一侧车头外摆。':'看内侧后轮，给外侧车头留空间。'):'观察两边间距，慢慢接近目标。'
+  if(id<5){
+   const near=side>0?'右':'左',far=side>0?'左':'右'
+   tip=['先直倒，留出切入空间。',near+'侧车尾切入，同时看'+far+'前角别碰'+(id===0?'花坛。':'障碍。'),'斜着直退，看车尾离路沿还有多远。','反打让车头进位，看'+near+'前角能否绕开前车。'][index]||tip
+  }
+  if(id===28||id===29)tip=['先向宽的一侧挪。观察窄侧车尾，避免外摆碰车。','反打，让车头与车尾重新对齐。','两侧间距接近了，回正直倒。'][index]||tip
+  if(id===31)tip=['向右前方挪，注意右前角和前车。','反打摆平，前方空间变小，停稳再换挡。','向右后方挪，左前角会向外摆。','反打收正，别让车尾贴近后车。'][index]||tip
+  if(id===13||id===16)tip=['直行到弯道入口。','保持弯道角度，观察内墙与外侧车头。','出口处回正，对准终点框。'][index]||tip
+  if([17,18,32].includes(id))tip=index===0?'两端距离逐渐接近，准备回正。':'车身平行了，保持直线。'
+  if([10,15,20,30].includes(id)&&n.wheel)tip='前轮绕过后，后轮还会向内切。看内后轮与外前角，留意两边间距。'
+  if(id===22)tip='先看远处通道方向，再检查近处窄边。看不清先停下。'
+  if(id===19)tip='看黄、白两个把手与车位线的相对位置，远处的线会因透视收窄。'
+  if(id===26)tip='前车后杠会逐渐被遮住。停下后核对间距，别把遮挡位置当作固定距离。'
+  if(id===27)tip='右镜看立柱，后方看墙。停车后用测距核对最近障碍。'
+  if(id===30||id===9||id===15)tip=['先直行，让后轮离开车位。','看右后轮与内侧间隙，留意左前角。','车身顺直后回正。'][index]||tip
+  if(id===11)tip=['靠右留出转弯空间。','看前方墙面，预留停车距离。','停稳后换倒挡，观察后方再反打。','换回前进挡，继续转过来。','车头沿通道方向，回正直行。'][index]||tip
+  if(done)tip='看左右间距和车身方向，停稳，方向盘回正。'
+  const delta=n.wheel-n.turn
+  const command=Math.abs(delta)<.01?'保持方向':(delta>0?'向右':'向左')+'转 '+Math.abs(delta).toFixed(2)+' 圈，'+steering(n.wheel)
+  return {index,pose:p,turn:n.turn+fraction*delta,gear:n.dir,speed:driving?6*u*(1-u)*1.1:0,
+   title:done?'停车回正':dt<n.steeringTime?command:u>=1?'停车观察':op+' · 剩 '+((1-v)*n.len).toFixed(2)+' 米',
+   tip,remaining:segments.slice(index).filter(k=>k.len).map((k,i)=>({wheel:k.wheel,dir:k.dir,len:k.len*(i?1:1-v)})).filter(k=>k.len>.01)}
+ }
+ return {segments,total,sample,time:0,playing:true,rate:1}
+}
+
+// Trace points fixed to the vehicle, in rear-axle coordinates.
+export function cornerPaths(ctx,from,step,scale){
+ if(!step?.wheel)return
+ const sign=Math.sign(step.wheel)
+ ctx.save()
+ ctx.setLineDash([])
+ for(const [x,z,color] of [[sign*.76,0,'#72f3cf'],[-sign*.9,-3.3,'#ff9586']]){
+  ctx.beginPath()
+  for(let i=0;i<=80;i++){
+   const p=advance(from,step.len*step.dir*i/80,step.wheel)
+   ctx.lineTo(p.x+x*Math.cos(p.t)+z*Math.sin(p.t),p.z-x*Math.sin(p.t)+z*Math.cos(p.t))
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=Math.max(.08,2.5/scale);ctx.stroke()
+ }
+ ctx.restore()
+}

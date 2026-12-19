@@ -18,7 +18,7 @@ function estimate(p,g){
  return Math.max(Math.hypot(dx,dz),angle*4)+.95*abs(dx+Math.sin(t)*Math.min(3,abs(dz)*.55))+.45*angle
 }
 // Bounded hybrid A* for corrections. Test intermediate poses against the game geometry.
-export function plan(p,g,hit){
+export function plan(p,g,hit,limit=5200){
  if(inside(p,g))return []
  const heap=[],seen=new Map()
  function push(n){
@@ -41,7 +41,7 @@ export function plan(p,g,hit){
   return n
  }
  push({p,cost:0,rank:0})
- for(let count=0;heap.length&&count<5200;count++){
+ for(let count=0;heap.length&&count<limit;count++){
   let n=pop()
   if(inside(n.p,g)){
    const path=[]

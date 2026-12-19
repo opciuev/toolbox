@@ -131,18 +131,92 @@ shape(0,1.25,-1.25,1.64,.74,2.82,0x203d51)
 shape(0,1.63,-1.25,1.7,.1,2.89,0x438ee0)
 for(let s of [-1,1]){
 shape(.84*s,1.28,-1.4,.06,.64,.1,black)
-shape(.91*s,1,-1.05,.04,.05,.24,white)
+shape(.91*s,1,-1.58,.04,.07,.24,yellow)
+shape(.91*s,1,-.36,.04,.07,.24,white)
 shape(.84*s,1.27,.12,.1,.74,.19,0x337dca)
 }
 flush();body.children[0].castShadow=false
 const cylinder=new T.CylinderGeometry(.5,.5,1,28)
-export function layout(items){
+let hill=false,slope=0
+function elevation(x,z){
+ if(hill)return (4-z)*.1
+ if(!slope)return 0
+ const angle=z>7&&x>=0?Math.PI*1.5:Math.max(0,Math.atan2(4-z,x)+(x<0&&z>4?Math.PI*2:0))
+ return slope*.76*Math.min(1.5*Math.PI,angle)
+}
+function environmentScene(env,side){
+ hill=env==='hill'
+ slope=env==='ramp'?-1:env==='roof'?1:0
+ base.visible=env==='lot'
+ sun.intensity=env==='garage'?.42:2.25
+ if(base.visible)return
+ if(hill){
+  shape(0,-.11,4,38,.2,36,0x727f8b)
+  parts.at(-1).translate(0,0,-4).rotateX(Math.atan(.1)).translate(0,0,4)
+  for(const x of [-5,5])for(let z=-5;z<=16;z+=5)shape(x,1+elevation(x,z),z,.3,2,.3,yellow)
+  return
+ }
+ if(slope){
+  for(let i=-4;i<90;i++){
+   const t=(i+.5)*Math.PI/60
+   for(const y of [0,3.55]){
+    if(y&&slope>0&&i>66)continue
+    const first=parts.length
+    shape(0,y-.11,0,5.12,.2,.62,y?0x546677:0x687686)
+    for(const x of [-2,2.36])shape(x,y+.005,0,.1,.01,.62,y?0xd0eeff:yellow)
+    if(!y&&i%4===0)shape(.16,.012,0,.07,.015,.3,white)
+    for(let j=first;j<parts.length;j++){
+     const g=parts[j],pos=g.attributes.position
+     for(let k=0;k<pos.count;k++){
+      const r=7.6+pos.getX(k),angle=t-pos.getZ(k)/7.6
+      pos.setXYZ(k,r*Math.cos(angle),pos.getY(k)+slope*.76*Math.max(angle,0),4-r*Math.sin(angle))
+     }
+     g.computeVertexNormals()
+    }
+   }
+  }
+  const y=elevation(2,11)
+  shape(7,y-.11,11.8,14,.2,5.35,0x697682)
+  if(slope<0)shape(7,y+3.45,11.8,14,.2,5.35,0x485565)
+  for(let i=0;i<4;i++)shape(1+i*3,y+.01,11.8,.85,.018,.08,white)
+  label(slope>0?'RF  P':'B2  P',13.74,y+1.35,11.8,2.5,1,'#12656d','white',-Math.PI/2)
+  if(slope>0)for(let i=-5;i<=5;i++)shape(25,0,i*5,5,7+(i*i%7),4,0x8195ad)
+  return
+ }
+ shape(0,-.12,4,78,.22,75,env==='garage'?0x717f8c:0x616b79)
+ if(env==='garage'){
+  shape(0,3.5,4,34,.25,30,0x89939d)
+  for(let j=-2;j<=2;j++){
+   shape(0,3.21,4+5*j,34,.36,.4,0x64717f)
+   for(let i=-2;i<=2;i++)shape(6*i,3.0,4+5*j,3.6,.09,.18,0xe6fbff)
+  }
+  for(const d of [-1,1]){
+   shape(15*d,1.6,4,.25,3.6,26,0xb2c3cc)
+   shape(0,1.6,4+d*13,31,3.6,.25,0xb2c3cc)
+   shape(0,1.3,4+d*12.85,31,.52,.04,0x188487)
+   for(let i=-2;i<=2;i++)label('B1  '+(i+3),i*6,1.55,4+d*12.76,2.2,1.1,'#12656d','white',d===1?Math.PI:0)
+  }
+ }else{
+  for(let i=-6;i<=6;i++){
+   shape(-3.5*side,.006,3*i,.1,.01,1.4,white)
+   for(const d of [-1,1]){
+    shape(d*19,4,i*5,7,9+i%3,4.8,i%2?0xb6c8cf:0xd8cfb3)
+    tree(i*4,d*22)
+   }
+  }
+  shape(0,.01,-10,29,.015,.14,yellow)
+  for(let i=-7;i<=7;i++)shape(i*1.2,.01,-12,.58,.01,2.4,white)
+ }
+}
+export function layout(items,env="lot",side=1){
  group=course
- for(const m of [...group.children]){m.geometry.dispose();group.remove(m)}
+ for(const m of [...group.children]){m.geometry.dispose();if(m.material.map){m.material.map.dispose();m.material.dispose()}group.remove(m)}
+ environmentScene(env,side)
  for(const o of items){
   const {kind,w,h,x,z,t}=o,first=parts.length
   if(kind==='car')car(0,0,o.color??0xe97448)
   if(kind==='cone')marker(0,0)
+  if(o.unmarked)continue
   if(kind==='bay'){
    if(o.target)shape(0,.002,0,w,.01,h,0x49968b)
    for(const s of [-1,1]){
@@ -156,9 +230,22 @@ export function layout(items){
   }
   if(kind==='line')shape(0,.026,0,w,.014,h,white)
   if(kind==='pillar'||kind==='wall'){
+   if(slope){
+    const height=slope>0&&z>9&&x>0&&x<13?1:3.55
+    shape(0,height/2,0,w,height,h,0x9aacba)
+    shape(0,.58,0,w+.03,.24,h,0x137b85)
+    if(h<1){
+     shape(0,.61,0,w+.05,.17,.1,yellow)
+     if(Math.round(Math.atan2(4-z,x)*48/Math.PI)%6===0){
+      shape(0,1.6,0,w+.05,.45,.43,0x154c5c)
+      for(const d of [-1,1])shape(0,1.6+d*.07,0,w+.075,.11,.16,yellow)
+     }
+    }
+   }else{
    shape(0,1.1,0,w,2.2,h,0xacbccc)
    shape(0,.74,0,w+.02,.2,h+.02,0xffb520)
    shape(0,2.2,0,w+.03,.08,h+.03,0x465665)
+  }
   }
   if(kind==='round'||kind==='post'){
    const post=kind==='post',height=post?.91:2.55
@@ -180,9 +267,9 @@ export function layout(items){
    const n=Math.ceil(h)
    for(let i=0;i<n;i++)shape(0,.12,(i+.5)*h/n-h/2,w,.24,h/n,i%2?black:yellow)
   }
-  for(let i=first;i<parts.length;i++){parts[i].rotateY(t);parts[i].translate(x,0,z)}
+  for(let i=first;i<parts.length;i++){parts[i].rotateY(t);if(hill)parts[i].rotateX(Math.atan(.1));parts[i].translate(x,elevation(x,z),z)}
  }
- for(const s of [-1,1]){
+ if(!slope)for(const s of [-1,1]){
   shape(14*s,.015,4,.08,.01,24,0xe5b452)
   shape(0,.015,4+s*12,28,.01,.08,0xe5b452)
  }
@@ -216,22 +303,23 @@ function lines(turn){
  coords.needsUpdate=shades.needsUpdate=true;ribbon.setDrawRange(0,count)
 }
 const rearCtx=document.getElementById('rear').getContext('2d')
-export function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27]){
- lines(turn);paths.position.set(x,0,z);paths.rotation.y=t;paths.visible=guides
+export function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0]){
+ const y=elevation(x,z),grade=Math.atan(elevation(x-Math.sin(t),z-Math.cos(t))-y)
+ lines(turn);paths.position.set(x,y,z);paths.rotation.set(grade,t,0,'YXZ');paths.visible=guides
  let W=world.clientWidth,H=world.clientHeight,p=Math.min(devicePixelRatio,1.6)
  if(world.width!==Math.floor(W*p)||world.height!==Math.floor(H*p))renderer.setSize(W*p,H*p,false)
- body.position.set(x,0,z);body.rotation.y=t
- function view(dx,dz,angle,pitch,fov,w,h){
- cam.position.set(x+dx*Math.cos(t)+dz*Math.sin(t),1.41,z+dz*Math.cos(t)-dx*Math.sin(t))
- cam.rotation.set(-pitch,t+angle,0,'YXZ');cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix()
- renderer.setViewport(0,0,w,h);renderer.render(scene,cam)
+ body.position.set(x,y,z);body.rotation.set(grade,t,0,"YXZ")
+ function view(dx,dz,angle,pitch,fov,w,h,bottom=0){
+ cam.position.set(x+dx*Math.cos(t)+dz*Math.sin(t),1.41+y-dz*Math.tan(grade),z+dz*Math.cos(t)-dx*Math.sin(t))
+ cam.rotation.set(-pitch+grade*Math.cos(angle),t+angle,0,'YXZ');cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix()
+ renderer.setViewport(0,bottom,w,h);renderer.render(scene,cam)
  }
  body.visible=true
  if(!rear)mirrors.forEach((ctx,i)=>{
  let a=ctx.canvas,s=i?1:-1,w=Math.floor(a.clientWidth*p),h=Math.floor(a.clientHeight*p)
  if(a.width!==w||a.height!==h){a.width=w;a.height=h}
  let f=56,ang=Math.atan(w/h*Math.tan(f*Math.PI/360))
- view(s*1.12,-2.75,Math.PI+s*(ang-.205),pitch[i],f,w,h)
+ view(s*1.12,-2.75,Math.PI+s*(ang-.205+yaw[i]),pitch[i],f,w,h)
  ctx.drawImage(world,0,world.height-h,w,h,0,0,w,h)
  })
  body.visible=false
@@ -241,7 +329,9 @@ export function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27]){
   rearCtx.drawImage(world,0,world.height-h,w,h,0,0,w,h)
  }
  paths.visible=false
- view(-.28,-1.6,0,.235,65,world.width,world.height)
+ const portrait=innerWidth<=innerHeight
+ const height=Math.round(world.height*(portrait?.59:.72))
+ view(-.28,-1.6,slope&&z<9?.19:0,.18,portrait?78:56,world.width,height,world.height-height)
 }
 const sky=new T.Mesh(new T.SphereGeometry(130,32,24),new T.ShaderMaterial({side:T.BackSide,vertexShader:'varying float h;void main(){h=position.y/130.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float h;void main(){gl_FragColor=vec4(mix(vec3(.88,.95,1.),vec3(.22,.63,.97),smoothstep(.0,.50,h)),1.);}'}))
 scene.add(sky)
