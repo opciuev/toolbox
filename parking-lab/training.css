@@ -390,3 +390,6 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #chatPrivacy{color:#b0c0d5;font-size:12px;line-height:1.4}
 @media(max-height:560px){#chat[open]{height:95dvh;gap:4px;padding:8px 12px}#chatLog p{margin:3px 0;padding:6px 9px}#chatPrivacy{font-size:11px}}
 @media(max-width:390px){#chat[open]{padding:10px}#chatTitle{font-size:14px}#chat .chatHead{gap:3px}}
+#stepNote{background:#153932;color:var(--mint);border-radius:10px;padding:10px;overflow-wrap:anywhere}
+#judgeSteps{margin-top:5px!important;background:#225345;color:var(--mint)}
+#events .annotated:before{content:'✓ ';color:var(--mint)}

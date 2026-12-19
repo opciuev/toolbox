@@ -4,7 +4,7 @@ import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
 import {lessons,course,remaining} from './courses'
 import {homeScreen} from './home'
-import {analyse,askCoach,measure} from './review'
+import {analyse,askCoach,measure,evidence,describeStep} from './review'
 import {editor,sample} from './editor'
 import {names,obj,preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
 import {advance,offset,inside,plan} from './planner'
@@ -650,7 +650,7 @@ $('edit').onclick=()=>{
 const report=$('report'),slider=$('timeline')
 let run,judging,archived=false
 const savedRun='parking.replays.1'
-let runId=0
+let runId=0,stepDetails=[]
 function saved(){
  try{return JSON.parse(localStorage.getItem(savedRun)||'[]')}catch{return []}
 }
@@ -676,6 +676,7 @@ function openLast(){
 }
 function showRun(data,old=false){
  invalidateAI()
+ stepDetails=evidence(data)
  run=data;archived=old;$('savedRuns').hidden=!old
  $('grade').textContent=(run.score===null?'':run.score+' 分 · ')+run.result
  $('summary').textContent=run.summary
@@ -692,25 +693,81 @@ function showRun(data,old=false){
  $('nextLesson').hidden=old||!run.passed||passed().size===sequence.length
  $('reviewHome').hidden=old
  $('resume').textContent=old?'返回首页':'继续驾驶'
- $('judge').disabled=false
+ reviewingSteps=false;$('stepStatus').textContent=''
  $('judge').hidden=run.score===null||!run.events.length
- $('judgement').textContent=run.ai||''
+ showSummary(run.ai||'')
  slider.max=String(run.frames.length-1);slider.value=slider.max
  if(!report.open)report.showModal()
- report.scrollTop=0;review()
+ report.scrollTop=0;review();updateNotes()
+}
+function showSummary(text){
+ $('judgement').textContent=text
+ const match=text.match(/^(?:关键失误|优先优化)\s*[：:]?\s*第\s*(\d+)\s*步/)
+ const number=Number(match?.[1]),button=$('keyStep')
+ button.hidden=!run.events[number-1]
+ if(button.hidden)return
+ button.textContent='回看第 '+number+' 步'
+ button.onclick=()=>{
+  $('events').children[number-1].click()
+  $('trace').scrollIntoView({block:'start'})
+ }
+}
+const batchSize=12
+let reviewingSteps=false
+function updateNotes(){
+ const done=run.notes?.length||0,total=run.events.length
+ const button=$('judgeSteps')
+ button.hidden=$('judge').hidden
+ button.disabled=!reviewingSteps&&(!!judging||done===total)
+ button.textContent=reviewingSteps?'暂停点评 '+done+'/'+total:done===total?'已点评全部 '+total+' 步':(done?'继续点评':'AI 逐步点评')+' · '+Math.ceil((total-done)/batchSize)+' 次请求'
+ $('judge').disabled=!!judging
+ for(let i=0;i<done;i++)$('events').children[i].classList.add('annotated')
+ const selected=run.events.findLastIndex(e=>e.index<=+slider.value)
+ showNote(selected)
+}
+function showNote(i){
+ const note=run.notes?.[i]
+ $('stepNote').hidden=!note
+ $('stepNote').textContent=note?'AI 第 '+(i+1)+' 步 · '+note:''
+}
+$('judgeSteps').onclick=async()=>{
+ if(reviewingSteps){judging?.abort();return}
+ if(!apiKey){$('stepStatus').textContent='请先保存密钥，再点逐步点评。';$('ai').click();return}
+ const current=run,notes=current.notes??=[]
+ reviewingSteps=true
+ while(notes.length<current.events.length){
+  const controller=judging=new AbortController()
+  const timer=setTimeout(()=>controller.abort('timeout'),60000)
+  const from=notes.length,end=Math.min(from+batchSize,current.events.length)
+  $('stepStatus').textContent='正在点评第 '+(from+1)+' 至 '+end+' 步，点已标记的步骤可查看。'
+  updateNotes()
+  try{
+   const batch=await askCoach(apiKey,current,controller.signal,stepDetails,{from,end})
+   if(judging!==controller)return
+   notes.push(...batch)
+   storeRun()
+  }catch(error){
+   if(judging!==controller)return
+   $('stepStatus').textContent=(controller.signal.aborted?(controller.signal.reason==='timeout'?'请求超时':'已暂停'):error.message)+'，已完成 '+notes.length+' 步。'
+   break
+  }finally{clearTimeout(timer)}
+ }
+ judging=null;reviewingSteps=false
+ if(notes.length===current.events.length)$('stepStatus').textContent='全部点评完成。点击任一步，查看 AI 建议。'
+ updateNotes()
 }
 $('judge').onclick=async()=>{
  if(!apiKey){$('judgement').textContent='请先保存密钥，返回复盘后再点评。';$('ai').click();return}
  const controller=judging=new AbortController(),current=run
  const timer=setTimeout(()=>controller.abort(),35000)
- $('judge').disabled=true;$('judgement').textContent='正在分析操作与转向时机…'
+ updateNotes();showSummary('正在分析操作与转向时机…')
  try{
-  const answer=await askCoach(apiKey,current,controller.signal)
+  const answer=await askCoach(apiKey,current,controller.signal,stepDetails)
   if(judging!==controller)return
-  current.ai=answer;$('judgement').textContent=answer;storeRun()
+  current.ai=answer;showSummary(answer);storeRun()
  }catch(e){
   if(judging===controller)$('judgement').textContent='点评未完成，'+(controller.signal.aborted?'请求超时':e.message)+'。本地复盘可继续使用。'
- }finally{clearTimeout(timer);if(judging===controller){judging=null;$('judge').disabled=false}}
+ }finally{clearTimeout(timer);if(judging===controller){judging=null;updateNotes()}}
 }
 function stepAction(direction){
  const i=direction>0?run.events.findIndex(e=>e.index>+slider.value):run.events.findLastIndex(e=>e.index<+slider.value)
@@ -722,8 +779,9 @@ $('nextAction').onclick=()=>stepAction(1)
 function review(){
  const {frames,items}=run,oldTrace=archived?[]:previous
  const selected=run.events.findLastIndex(e=>e.index<=+slider.value)
+ showNote(selected)
  const e=run.events[selected]
- $('compare').textContent=e?'第 '+(selected+1)+' 步 · '+e.actual+'。参考操作：'+e.tip:'起点 · 点击操作可定位到动作开始前。'
+ $('compare').textContent=e?'第 '+(selected+1)+' 步 · '+e.actual+'。'+describeStep(stepDetails[selected])+'参考操作：'+e.tip:'起点 · 点击操作可定位到动作开始前。'
  const list=$('events')
  if(list.dataset.active!==String(selected)||!list.querySelector('.selected')){
   list.querySelector('.selected')?.classList.remove('selected')
@@ -846,7 +904,8 @@ function finishRun(){
  }
  const success=lessonId!==null&&goal&&!stopped&&arrived()&&Number(metrics.distance)>.02
  if(success)complete(lessonId)
- showRun({...metrics,frames,items,name,result,detail,ghost,id:runId,passed:success})
+ const cached=run?.id===runId?{notes:run.notes,ai:run.ai}:{}
+ showRun({...metrics,...cached,frames,items,name,result,detail,ghost,id:runId,passed:success})
  if(metrics.events.length)storeRun()
 }
 $('retry').onclick=()=>{report.close();start()}

@@ -121,3 +121,22 @@ for(const sign of [-1,1]){
  assert.notEqual(steeringText.wheelColor(sign*.999),steeringText.wheelColor(sign*1.001))
 }
 console.log('Steering arc alignment passed in both directions')
+
+{
+ const {analyse,evidence}=moduleFor('review.js')
+ const bay={...obj('bay',0,5,Math.PI/4),target:true},items=[bay],goal=goalFor(items)
+ for(const [travel,expected] of [[.7,'早30厘米'],[1,'接近参考点'],[1.3,'晚30厘米']]){
+  const start=axle({...obj('ego',0,0,bay.t),...world(bay,.4,-5)})
+  const f={pose:start,time:0,gear:1,turn:0,kind:'起步'}
+  const frames=[f,{...f,pose:advance(start,travel,0),time:1,kind:'转向',to:1.5}]
+  const route=()=>[{dir:1,wheel:0,len:1},{dir:1,wheel:1.5,len:2}]
+  const {events}=analyse(frames,items,goal,route)
+  const run={frames,items,events},rows=evidence(run)
+  assert.deepEqual(rows[0].start,[40,-500,0])
+  assert.equal(rows[0].finish[1],-500+travel*100)
+  assert(rows[1].timing.includes(expected))
+  delete events[0].nextWheel
+  assert.equal(evidence(run)[1].timing,'时机依据不足')
+ }
+ console.log('Angled bay measurements and steering timing passed')
+}

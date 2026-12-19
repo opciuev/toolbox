@@ -1,4 +1,4 @@
-import {center,edges,world,local} from './lot'
+import {center,edges,world,local,goalFor,solid,names} from './lot'
 import {inside,offset} from './planner'
 const abs=Math.abs,cm=v=>Math.round(v*100),gear=g=>g>0?'倒车':'前进'
 import {amount,position as wheel,instruction} from './steering'
@@ -57,25 +57,92 @@ export function analyse(frames,items,goal,routeAt,task){
   }
   if(f.stopped)tip='退回刹停前，先缩短上一段行程，检查车角。'
   const next=path?.[0]
-  events.push({index,time:+f.time.toFixed(2),actual,tip,kind,step:next})
+  events.push({index,time:+f.time.toFixed(2),actual,tip,kind,step:next,nextWheel:path?.[1]?.dir===next?.dir?path?.[1]?.wheel:undefined})
  }
  return {score,summary,counts,events,extra:parts.join(' · '),distance:travel.toFixed(2)}
 }
-export async function askCoach(key,r,signal){
- const data={场景:r.name,结果:r.result,测量:r.detail,分项:r.summary,行驶米:r.distance,次数:r.counts,操作:r.events.map((e,i)=>[i+1,e.time,e.actual,e.tip])}
+// Derive measurements from the saved trace, including runs recorded before this feature.
+export function evidence({items,events,frames}){
+ const goal=goalFor(items)
+ if(!goal)return []
+ const blocks=items.filter(solid)
+ function location(p){
+  const e=offset(p,goal)
+  return [cm(e.x),cm(e.z),Math.round(e.t*1800/Math.PI)/10]
+ }
+ let anchor=null
+ return events.map((e,i)=>{
+  const f=frames[e.index],end=events[i+1]?.index??frames.length-1
+  let timing='',distance=0,near
+  if(e.kind==='换挡'||f.stopped)anchor=null
+  if(e.kind==='起步'&&!anchor&&e.step?.dir===f.gear&&abs(e.step.wheel-f.turn)<.035&&e.nextWheel!=null){
+   anchor={number:i+1,step:e.step,next:e.nextWheel,travel:0}
+  }
+  if(e.kind==='转向'){
+   timing='时机依据不足'
+   if(anchor){
+    const {number,step,next,travel}=anchor
+    if(abs(next-step.wheel)>.06&&(f.to-f.turn)*(next-step.wheel)>0&&abs(f.to-next)<.06){
+     const diff=cm(travel-step.len)
+     const verdict=abs(diff)<=10?'接近参考点':(diff<0?'早':'晚')+abs(diff)+'厘米'
+     timing='对照第'+number+'步起步时的路线，'+verdict+'（参考行驶'+cm(step.len)+'厘米，实际'+cm(travel)+'厘米）'
+    }
+   }
+   anchor=null
+  }
+  for(let j=e.index;j<=end;j++){
+   const p=frames[j].pose
+   if(j>e.index){
+    const prev=frames[j-1].pose
+    distance+=Math.hypot(p.x-prev.x,p.z-prev.z)
+   }
+   if(anchor&&(frames[j].gear!==anchor.step.dir||abs(frames[j].turn-anchor.step.wheel)>=.035))anchor=null
+   const obstacle=measure(p,blocks)[0]
+   if(obstacle&&(!near||obstacle.gap<near.gap))near=obstacle
+  }
+  if(anchor)anchor.travel+=distance
+  const gap=near?near.direction+names[near.kind]+'约'+cm(near.gap)+'厘米':''
+  const margins=edges(center(f.pose),goal.box).map(cm)
+  return {margins,start:location(f.pose),finish:location(frames[end].pose),distance:cm(distance),gap,timing,
+   gear:gear(e.kind==='换挡'?f.to:f.gear),turn:f.turn,to:e.kind==='转向'?f.to:f.turn}
+ })
+}
+export function describeStep(d){
+ if(!d)return ''
+ const [x,z,t]=d.start
+ const pos=[x?(x>0?'偏右':'偏左')+abs(x)+'厘米':'横向居中',z?(z>0?'偏后':'偏前')+abs(z)+'厘米':'前后居中',t?'车头偏'+(t>0?'左':'右')+abs(t)+'°':'车头对齐']
+ return '相对目标，'+pos.join('，')+'。'+(d.distance?'本段行驶'+d.distance+'厘米。':'')+(d.gap?'最近距'+d.gap+'。':'')+(d.timing?d.timing+'。':'')
+}
+export async function askCoach(key,r,signal,details=evidence(r),batch){
+ const data={场景:r.name,结果:r.result,测量:r.detail,分项:r.summary,行驶米:r.distance,次数:r.counts,字段:'步号、秒、动作、参考、执行挡位、方向盘开始圈数、目标圈数（右正）、起点、至下一步或结束时的位置、本段行程厘米、本段采样最近障碍、转向时机、开始时车身距车位左/右/前/后边线的有符号余量厘米（负数表示超出该边，进场途中正常）。位置为[车身中心偏右厘米,偏后厘米,车头偏左度]，以目标停车姿态为准，负数反向。',操作:r.events.map((e,i)=>{
+  const d=details[i],row=[i+1,e.time,e.actual,e.tip]
+  return d?[...row,d.gear,d.turn,d.to,d.start,d.finish,d.distance,d.gap,d.timing,d.margins]:row
+ })}
+ if(batch){
+  data.仅点评步号=data.操作.slice(batch.from,batch.end).map(row=>row[0])
+  data.操作=data.操作.slice(Math.max(0,batch.from-4),batch.end+4)
+ }
  const content=JSON.stringify(data)
  if(content.length>50000)throw Error('记录过长，已保留完整的本地逐步复盘。')
  const response=await fetch('https://api.deepseek.com/chat/completions',{
   method:'POST',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal,
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
-  body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:900,messages:[
-   {role:'system',content:'你是中文模拟驾驶教练。根据结果、测量和操作独立打分，第一行写 AI 评分 xx/100 和扣分依据。按安全、入位、调整时机评价，未入位最高59，碰撞最高39。随后按步骤编号指出最多三个关键操作的实际动作、原因和具体改法，最后给一条下轮练习建议。路线仅供参考，允许多种合理走法，不编造距离或观察动作，不把模拟参数当作实车标准。转向先说向左或向右，再用阿拉伯数字说明转动量，例如向右打 0.75 圈。纯文本，限350字。'},
+  body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:batch?3000:900,messages:[
+   {role:'system',content:(batch?
+    '你是中文模拟驾驶教练。对字段“仅点评步号”指定的每一步分别给出判断、依据和下一次具体改法，合理操作也说清应保持什么。结合前后操作说明停车或换挡是否必要，不能仅凭次数扣分。每步不超过90字。严格返回 JSON 对象，键为十进制步号，值为中文点评字符串，不合并或遗漏，不输出其他内容。':
+    '你是中文模拟驾驶教练。根据结果、测量和操作独立打分，第一行必须以「关键失误：第N步」开头，N用实际步号。找最早有证据导致后续碰撞、偏离或多次修正的关键动作，区分起因与补救，引用当时车位偏移、后续步号和变化，说明下次具体何时如何操作。没有明确失误时写「优先优化：第N步」，没有可靠候选则写「未发现明确失误」，不得硬挑错误。然后写 AI 评分 xx/100 和扣分依据。按安全、入位、调整时机评价，未入位最高59，碰撞最高39。最后给一条针对关键步骤的练习建议。纯文本，限350字。')+
+    '引用步号、相对位置和后续变化或间距，区分打方向时机与幅度。只在时机字段明确早晚时才说相对参考点早晚，不推断必然因果。依据不足就说明，原地转向结合后续行驶分析。路线仅供参考，允许多种合理走法，不编造距离或观察动作，不把模拟参数当作实车标准。转向先说向左或向右，再用阿拉伯数字说明转动量，例如向右打 0.75 圈。'},
    {role:'user',content}]})
  })
  if(!response.ok)throw Error(({'401':'密钥无效','402':'余额不足','429':'请求频繁'})[response.status]||'服务暂不可用')
  const text=(await response.json()).choices?.[0]?.message?.content?.trim()
  if(!text)throw Error('未返回有效讲解')
- return text
+ if(!batch)return text
+ let notes
+ try{notes=JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/gi,''))}catch{}
+ if(!notes||Array.isArray(notes)||Object.keys(notes).length!==data.仅点评步号.length||
+    data.仅点评步号.some(i=>typeof notes[i]!=='string'||!notes[i].trim()))throw Error('AI 返回的步骤不完整，请继续点评')
+ return data.仅点评步号.map(i=>notes[i].trim())
 }
 
 // Nearest body-to-object gap in the horizontal collision model.
