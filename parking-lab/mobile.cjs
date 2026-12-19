@@ -23,6 +23,21 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
   console.log(page.viewportSize(), 'wheel diameter',Math.round(grip.width))
  }
  await snap('home');await tap('begin');await snap('portrait');await checkLayout(210)
+ async function wheelLabel(label){
+  await page.waitForFunction(label=>document.querySelector('#num').getAttribute('aria-label')===label,label)
+  return page.locator('#num').evaluate(e=>getComputedStyle(e).color)
+ }
+ const colors=[await wheelLabel('已回正')]
+ for(const [id,label] of [['l','左打四分之一圈'],['l','左打半圈'],['l','左打四分之三圈'],['l','左打一圈'],['fullR','右打一圈半']]){
+  await tap(id)
+  const color=await wheelLabel(label)
+  if(label.endsWith('三圈'))await snap('threequarters')
+  else colors.push(color)
+ }
+ assert.equal(new Set(colors).size,5,colors.join(" "))
+ await snap('full-lock')
+ await tap('center');await wheelLabel('已回正')
+ await tap('reset')
  await tap('fullscreen')
  await page.waitForSelector('#exitScreen')
  assert(await page.isHidden('#driveHeader')&&await page.isHidden('#options'))

@@ -1,7 +1,7 @@
 import {center,edges,world,local} from './lot'
 import {inside,offset} from './planner'
 const abs=Math.abs,cm=v=>Math.round(v*100),gear=g=>g>0?'倒车':'前进'
-const wheel=w=>abs(w)<.02?'回正':(w>0?'右打':'左打')+Number(abs(w).toFixed(2))+' 圈'
+import {amount,position as wheel,instruction} from './steering'
 function clearance(car,object){
  let min=Infinity
  for(const [a,b] of [[car,object],[object,car]])for(const x of [-1,1])for(const z of [-1,1]){
@@ -38,7 +38,7 @@ export function analyse(frames,items,goal,routeAt,task){
   let actual=kind,tip='自由驾驶，未指定目标。'
   if(kind==='起步')actual=gear(f.gear)+'起步 · '+wheel(f.turn)
   if(kind==='换挡')actual='换挡至'+gear(f.to)
-  if(kind==='转向')actual=wheel(f.turn)+' → '+wheel(f.to)
+  if(kind==='转向')actual=instruction(f.turn,f.to)+(f.to?' · '+wheel(f.to):'')
   if(kind==='刹停')actual=f.stopped+'，自动刹停'
   if(task)tip=task.task
   else if(goal){
@@ -49,9 +49,9 @@ export function analyse(frames,items,goal,routeAt,task){
    else if(!step)tip='已到目标，停车并回正。'
    else{
     const delta=step.wheel-f.turn
-    const steer=abs(delta)<.035?'保持方向':(delta>0?'向右转 ':'向左转 ')+Number(abs(delta).toFixed(2))+' 圈至'+wheel(step.wheel)
+    const steer=abs(delta)<.035?'保持方向':instruction(f.turn,step.wheel)
     tip=(step.dir!==f.gear?'停稳换挡，':'')+steer+'，'+gear(step.dir)+'约 '+step.len.toFixed(2)+' 米。'
-    if(kind==='转向'&&abs(f.to-step.wheel)>.06)tip+='这次转向与参考相差 '+abs(f.to-step.wheel).toFixed(2)+' 圈。'
+    if(kind==='转向'&&abs(f.to-step.wheel)>.06)tip+='这次转向与参考相差 '+amount(f.to-step.wheel)+'。'
     if(kind==='起步'&&(step.dir!==f.gear||abs(delta)>.06))tip+='先调整再起步。'
    }
   }
@@ -69,7 +69,7 @@ export async function askCoach(key,r,signal){
   method:'POST',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',signal,
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},
   body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:900,messages:[
-   {role:'system',content:'你是中文模拟驾驶教练。根据结果、测量和操作独立打分，第一行写 AI 评分 xx/100 和扣分依据。按安全、入位、调整时机评价，未入位最高59，碰撞最高39。随后按步骤编号指出最多三个关键操作的实际动作、原因和具体改法，最后给一条下轮练习建议。路线仅供参考，允许多种合理走法，不编造距离或观察动作，不把模拟参数当作实车标准。纯文本，限350字。'},
+   {role:'system',content:'你是中文模拟驾驶教练。根据结果、测量和操作独立打分，第一行写 AI 评分 xx/100 和扣分依据。按安全、入位、调整时机评价，未入位最高59，碰撞最高39。随后按步骤编号指出最多三个关键操作的实际动作、原因和具体改法，最后给一条下轮练习建议。路线仅供参考，允许多种合理走法，不编造距离或观察动作，不把模拟参数当作实车标准。转向先说向左或向右，再用半圈、一圈半等口语说明转动量，不用小数圈。纯文本，限350字。'},
    {role:'user',content}]})
  })
  if(!response.ok)throw Error(({'401':'密钥无效','402':'余额不足','429':'请求频繁'})[response.status]||'服务暂不可用')

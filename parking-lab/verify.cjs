@@ -1,7 +1,7 @@
 const fs=require('fs'),assert=require('assert')
 const build=require('esbuild')
 function moduleFor(name){return new Function('module',build.buildSync({entryPoints:[name],bundle:true,write:false,format:'cjs'}).outputFiles[0].text+';return module.exports')({})}
-const imports={...moduleFor('demo.js'),...moduleFor('courses.js'),...moduleFor('lot.js'),...moduleFor('planner.js')}
+const imports={...moduleFor("steering.js"),...moduleFor('demo.js'),...moduleFor('courses.js'),...moduleFor('lot.js'),...moduleFor('planner.js')}
 const physics='const {'+Object.keys(imports).join(',')+'}=imports;'
 
 const code=fs.readFileSync('main.js','utf8')

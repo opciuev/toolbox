@@ -1,5 +1,5 @@
 import {advance} from './planner'
-const steering=n=>Math.abs(n)<.001?'回正':(n>0?'右打':'左打')+(Math.abs(n)===1.5?'满':Math.abs(n).toFixed(2)+' 圈')
+import {instruction} from './steering'
 export function demonstration(initial,path,id,side){
  let pose=initial,turn=0,total=0
  const segments=[]
@@ -37,9 +37,9 @@ export function demonstration(initial,path,id,side){
   if(id===11)tip=['靠右留出转弯空间。','看前方墙面，预留停车距离。','停稳后换倒挡，观察后方再反打。','换回前进挡，继续转过来。','车头沿通道方向，回正直行。'][index]||tip
   if(done)tip='看左右间距和车身方向，停稳，方向盘回正。'
   const delta=n.wheel-n.turn
-  const command=Math.abs(delta)<.01?'保持方向':(delta>0?'向右':'向左')+'转 '+Math.abs(delta).toFixed(2)+' 圈，'+steering(n.wheel)
+  const command=instruction(n.turn,n.wheel)
   return {index,pose:p,turn:n.turn+fraction*delta,gear:n.dir,speed:driving?6*u*(1-u)*1.1:0,
-   title:done?'停车回正':dt<n.steeringTime?command:u>=1?'停车观察':op+' · 剩 '+((1-v)*n.len).toFixed(2)+' 米',
+   title:dt<n.steeringTime?command:done?'停车回正':u>=1?'停车观察':op+' · 剩 '+((1-v)*n.len).toFixed(2)+' 米',
    tip,remaining:segments.slice(index).filter(k=>k.len).map((k,i)=>({wheel:k.wheel,dir:k.dir,len:k.len*(i?1:1-v)})).filter(k=>k.len>.01)}
  }
  return {segments,total,sample,time:0,playing:true,rate:1}

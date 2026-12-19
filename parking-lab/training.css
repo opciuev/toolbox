@@ -348,3 +348,15 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
  #camera[aria-expanded=true]{width:42%;height:14%}
  #options:not(:has(#side:not([hidden]))) #guide{grid-column:1/-1}
 }
+#num{font-size:calc(var(--w) * .093);text-align:center;line-height:1.1}
+#num span{margin-top:3px;font-size:calc(var(--w) * .068);max-width:calc(var(--w) * .5);white-space:normal;overflow-wrap:anywhere}
+
+#turnRing{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#turnRing,#num{color:var(--rim)}
+#num.longTurn span{font-size:calc(var(--w) * .057)}
+#coach #action.crossTurn{color:#d4afff}
+#turnLegend b:nth-child(1){color:#63ebaf}
+#turnLegend b:nth-child(2){color:#67e6ef}
+#turnLegend b:nth-child(3){color:#64b5ff}
+#turnLegend b:nth-child(4){color:#ffcf52}
+#turnLegend b:nth-child(5){color:#ff856d}

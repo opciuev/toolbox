@@ -1,3 +1,4 @@
+import {amount,position,instruction,wheelColor} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
 import {lessons,course,remaining} from './courses'
@@ -155,7 +156,6 @@ function follow(dist){
  if(n.len<=.025){route.shift();if(!route.length)expected=null}
 }
 const dir=n=>n>0?'右':'左'
-const fmt=n=>Number(abs(n).toFixed(2))
 function steer(n){
  if(stopped)return
  if(n!==turn&&!steeringEvent)steeringEvent=record('转向')
@@ -187,16 +187,16 @@ function advice(){
  if(drill?.task&&!stopped){
   const delta=drill.target-turn
   if(abs(delta)<.035)return ['方向正确',turn?'继续倒车，车尾会向'+dir(turn)+'偏。':'车轮已回正。']
-  return [drill.task,teach?'向'+dir(delta)+'转 '+fmt(delta)+' 圈。'+(drill.target===0?'看中央圈数归零。':'观察方向盘中央读数。'):'自己判断方向和圈数。']
+  return [drill.task,teach?instruction(turn,drill.target)+'。看盘心确认方向。':'自己判断方向和圈数。']
  }
  if(!teach&&!stopped){
   if(level==='risk')for(let i=1;i<=10;i++){
    const hit=collision(move(pose,gear*i*.08))
    if(hit)return ['接近障碍物','按当前方向约 '+(i*.08).toFixed(2)+' 米会'+hit]
   }
-  return [turn?'方向盘向'+dir(turn)+' '+fmt(turn)+' 圈':'车轮已回正','自己控制停车点，完成后点「复盘」。']
+  return [position(turn),'自己控制停车点，完成后点「复盘」。']
  }
- if(!goal)return [stopped||'自由驾驶',turn?(gear===1?'倒车，车尾向':'前进，车头向')+dir(turn)+'偏。向'+dir(-turn)+'转 '+fmt(turn)+' 圈回正。':'可直接开车，或在场地编辑器里指定目标。']
+ if(!goal)return [stopped||'自由驾驶',turn?(gear===1?'倒车，车尾向':'前进，车头向')+dir(turn)+'偏。'+instruction(turn,0)+'。':'可直接开车，或在场地编辑器里指定目标。']
  const e=offset(pose,goal)
  const err='横差 '+Math.round(abs(e.x)*100)+' cm · 纵差 '+Math.round(abs(e.z)*100)+' cm · 夹角 '+Math.round(abs(e.t)*180/pi)+'°'
  if(stopped)return [stopped,'']
@@ -212,12 +212,11 @@ function advice(){
  }
  if(!n)return ['暂未找到可行路线','换挡调整或点撤回。'+err]
  const diff=n.wheel-turn,op=n.dir>0?'倒车':'前进',delta=n.len.toFixed(1)
- const steering=n.wheel===0?'回正':dir(n.wheel)+(abs(n.wheel)===1.5?'打满':'打 '+fmt(n.wheel)+' 圈')
- if(abs(diff)>.035)return [(speed?'先停，':'')+'向'+dir(diff)+'打 '+fmt(diff)+' 圈',steering+'后'+op+'约 '+delta+' 米。'+(n.wheel&&n.dir>0?'看'+dir(n.wheel)+'镜，留意车尾。':'注意两侧间距。')]
+ if(abs(diff)>.035)return [(speed?'先停，':'')+instruction(turn,n.wheel),(turn&&n.wheel?'目标为'+position(n.wheel)+'。':'')+'然后'+op+'约 '+delta+' 米。'+(n.wheel&&n.dir>0?'看'+dir(n.wheel)+'镜，留意车尾。':'注意两侧间距。')]
  const next=route[1]
  if(speed&&n.dir!==gear)return ['先松开，再换挡',op+'约 '+delta+' 米，注意观察两侧。']
- if(speed&&n.len<.36&&next)return ['准备松开 · '+delta+' 米',next.dir!==gear?'停车后换挡调整。':next.wheel===0?'停车后回正。':'停车后向'+dir(next.wheel-n.wheel)+'打 '+fmt(next.wheel-n.wheel)+' 圈。']
- return [(n.dir!==gear?'换挡':'')+op+'约 '+delta+' 米',next?'到点松开，再'+(n.dir!==next.dir?'换挡，':'')+(next.wheel===n.wheel?'保持方向':next.wheel===0?'回正':'向'+dir(next.wheel-n.wheel)+'打 '+fmt(next.wheel-n.wheel)+' 圈')+'。':'接近目标时松开，自己控制停车点。']
+ if(speed&&n.len<.36&&next)return ['准备松开 · '+delta+' 米',next.dir!==gear?'停车后换挡调整。':'停车后'+instruction(n.wheel,next.wheel)+'。']
+ return [(n.dir!==gear?'换挡':'')+op+'约 '+delta+' 米',next?'到点松开，再'+(n.dir!==next.dir?'换挡，':'')+instruction(n.wheel,next.wheel)+'。':'接近目标时松开，自己控制停车点。']
 }
 function info(){
  let [msg,tip]=demo?[demo.frame.title,demo.frame.tip]:advice()
@@ -234,17 +233,24 @@ function info(){
   if(gap<.68)tip=dir(-s)+'前角靠近花坛，横向余量约 '+Math.round(gap*100)+' 厘米。'+tip
  }
  $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
+ $('action').classList.toggle('crossTurn',/向[左右]打(约)?[两三]圈/.test(msg))
  $('action').textContent=msg;$('hint').textContent=tip
  if(drill?.task&&msg==='方向正确'){
   const next=document.createElement('button');next.id='nextDrill';next.textContent='下一题'
   next.onclick=()=>beginLesson(drill.kind);$('hint').append(next)
  }
  if(stopped){let btn=document.createElement('button');btn.textContent=stopped==='停车成功'?'再练一次':'退回上一步';btn.onclick=stopped==='停车成功'?start:undo;$('hint').replaceChildren(btn)}
- for(let id of ['l','r'])$(id).querySelector('small').textContent='¼ 圈'
+ for(let id of ['l','r'])$(id).querySelector('small').textContent='¼圈'
  if(enabled&&!($('settings').open))aiStatus()
  if(!demo)explain(msg,tip)
+ const color=wheelColor(turn)
+ $('steer').style.setProperty('--rim',color)
+ $('turnArc').setAttribute('stroke-dasharray',(turn?abs(turn)/1.5*100:100)+' 100')
+ $('turnArc').setAttribute('transform','rotate(-90) scale(1 '+(turn<0?-1:1)+')')
+ $('num').setAttribute('aria-label',position(turn))
+ $('num').classList.toggle('longTurn',amount(turn).length>6)
  $('wheel').style.transform='rotate('+turn*360+'deg)'
- $('num').innerHTML=turn?fmt(turn).toFixed(2)+'<span>'+dir(turn)+'打 · 圈</span>':'0.00<span>已回正</span>'
+ $('num').innerHTML=turn?dir(turn)+'打<span>'+amount(turn)+'</span>':'已回正'
  $('speed').innerHTML=(speed*3.6).toFixed(1)+' <span>km/h</span>'
  $('reverse').classList.toggle('active',gear===1);$('forward').classList.toggle('active',gear===-1)
  $('go').innerHTML=demo?(speed?'示范行驶中':'已停车'):gear===1?'按住倒车 <kbd>↓</kbd>':'按住前进 <kbd>↑</kbd>'
@@ -576,7 +582,7 @@ function explain(msg,tip){
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},
   signal:controller.signal,
   body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:100,messages:[
-   {role:'system',content:'你是网页停车模拟教练。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令或数字，只根据给定数据解释观察重点，不复述提示。只输出解释。'},
+   {role:'system',content:'你是网页停车模拟教练。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令或数字，方向盘圈数用半圈、一圈半等口语，只根据给定数据解释观察重点，不复述提示。只输出解释。'},
    {role:'user',content:JSON.stringify(data)}]})
  }).then(async r=>{
   if(!r.ok)throw Error(String(r.status))
@@ -706,7 +712,7 @@ function review(){
   c.fillStyle='#c997ff55';c.fillRect(-.9,-2.2,1.8,4.4)
   c.strokeStyle='#dcafff';c.lineWidth=.14;c.setLineDash([.3,.14]);c.strokeRect(-.9,-2.2,1.8,4.4);c.restore()
  }
- $('moment').textContent=f.time.toFixed(1)+' 秒 · '+(f.gear===1?'倒挡':'前进')+' · '+(f.turn?dir(f.turn)+'打 '+fmt(f.turn)+' 圈':'已回正')+(f.stopped?' · '+f.stopped:'')
+ $('moment').textContent=f.time.toFixed(1)+' 秒 · '+(f.gear===1?'倒挡':'前进')+' · '+position(f.turn)+(f.stopped?' · '+f.stopped:'')
 }
 let mirrorOnly=false,prior,ghost,answer=''
 function practiceMode(on){
@@ -773,7 +779,7 @@ function finishRun(){
   if(lessonId===31&&!inside(pose,goal)&&!stopped&&Math.min(...gaps)>=0&&e.x<-.26)result='已在车位内，仍需靠右'
   detail='车位左、右、前、后余量（厘米） '+gaps.map(d=>Math.round(d*100)).join(' / ')+'。夹角 '+angle.toFixed(1)+'°。'+(abs(e.x)>.05?'距期望位置偏'+dir(e.x)+' '+Math.round(abs(e.x)*100)+' 厘米。':'')+(Math.min(...gaps)<0?'负数为越界。':'')+(abs(turn)>.03?'注意回正。':'')
  }
- if(drill?.task&&!stopped){result=abs(turn-drill.target)<.035?'方向正确':'再试一次';detail='目标为'+(drill.target?dir(drill.target)+'打 '+abs(drill.target)+' 圈':'回正')+'。'}
+ if(drill?.task&&!stopped){result=abs(turn-drill.target)<.035?'方向正确':'再试一次';detail='目标为'+(drill.target?position(drill.target):'回正')+'。'}
  if(!submitted){
   runId=Date.now()
   try{
@@ -823,11 +829,11 @@ function beginLesson(kind){
   custom=sample(0).filter(o=>o.kind==='ego')
   custom[0].z=0
   drill.target=sign*amount
-  drill.task='车尾向'+dir(sign)+' · 打 '+amount+' 圈'
+  drill.task=position(drill.target)+'，车尾向'+dir(sign)
   if(kind===1){
    drill.start=-sign*[.5,1,1.5][Math.floor(Math.random()*3)]
    if(Math.random()<.5){drill.target=0;drill.task='把车轮回正'}
-   else drill.task='反打到'+dir(sign)+' '+amount+' 圈'
+   else drill.task='目标为'+position(drill.target)
   }
  }else if(kind<4)custom=sample(kind===2?0:3)
  else{
