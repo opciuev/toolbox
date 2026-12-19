@@ -83,7 +83,7 @@
 .blindLabel input{accent-color:var(--mint);width:18px;height:18px;margin:0}
 #guess label{justify-content:space-between}
 #guess select,#guess input{width:53%;padding:9px;border-radius:8px;font-size:16px;user-select:text}
-#guess [hidden],.blind :is(#camera,#guide){display:none}
+#guess [hidden],.blind #guide{display:none}
 #measured{white-space:pre-line;color:#88e3cf}
 #guess button{font-size:14px;padding:10px}
 @media(max-width:520px){#options button,#scenario{font-size:11px;padding:4px 2px}#scenario{max-width:23%}}
@@ -329,3 +329,22 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 
 #extent{position:absolute;top:9px;left:9px;font-size:13px;padding:9px;background:#101d2ce6}
 #mapbox:not(.large) :is(#extent,#pathPreview){display:none}
+
+/* Keep the rear monitor separate from the windshield and both mirrors. */
+#camera{
+ position:absolute;z-index:1;left:52%;bottom:5%;transform:translateX(-50%);
+ min-height:40px;padding:8px 13px;border:1px solid #8de9ce85;border-radius:12px;
+ background:#102333ed;color:#abf8e2;font-size:13px;box-shadow:0 3px 12px #0004;
+ overflow:hidden
+}
+#camera[aria-expanded=true]{width:24%;height:min(18vw,32%);padding:0;background:#111c29}
+#camera[aria-expanded=true] span{
+ position:absolute;right:4px;top:4px;background:#081421d9;color:white;
+ width:26px;line-height:26px;border-radius:50%;font-size:18px
+}
+#camera:hover{filter:none}
+@media(max-aspect-ratio:1/1){
+ #camera{top:20%;left:2%;bottom:auto;transform:none;max-width:42%}
+ #camera[aria-expanded=true]{width:42%;height:14%}
+ #options:not(:has(#side:not([hidden]))) #guide{grid-column:1/-1}
+}

@@ -335,7 +335,7 @@ function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=
  }
  cabin.visible=false
  body.visible=true
- if(!rear)mirrors.forEach((ctx,i)=>{
+ mirrors.forEach((ctx,i)=>{
  let a=ctx.canvas,s=i?1:-1,w=Math.floor(a.clientWidth*p),h=Math.floor(a.clientHeight*p)
  if(a.width!==w||a.height!==h){a.width=w;a.height=h}
  let f=56,ang=Math.atan(w/h*Math.tan(f*Math.PI/360))

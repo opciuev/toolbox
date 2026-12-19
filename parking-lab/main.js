@@ -13,7 +13,7 @@ function fallback(){
  flat=true
  document.body.classList.add('flat')
  if(mirrorOnly)practiceMode(false)
- if(rear)$('camera').click()
+ if(rear)setRear(false)
  setOverview(true,false)
  for(const id of ['blindMode','blindHome','overview'])$(id).disabled=true
  $('homeNotice').textContent='当前浏览器未能启动 3D，仍可用俯视图看示范和练习。'
@@ -54,6 +54,7 @@ function record(kind){
 }
 function shiftGear(g){
  if(gear===g)return
+ if(enabled)invalidateAI()
  const event=record('换挡')
  gear=event.to=g
 }
@@ -319,6 +320,7 @@ function mapDraw(){
 }
 function press(key,val,g){
  if(stopped)return
+ if(enabled)invalidateAI()
  if(g)shiftGear(g)
  if(['fullL','center','fullR','l','r'].includes(val)){
   heldTime=0
@@ -332,7 +334,7 @@ function press(key,val,g){
  if(val==='go'&&![...controls.values()].includes('go')){history.push([{...pose},turn,gear,frames.length]);record('起步')}
  controls.set(key,val);$(val).classList.add('held');dirty=true
 }
-function up(k){let v=controls.get(k);controls.delete(k);if(v==='go'&&![...controls.values()].includes('go'))record('停车');if(v)$(v).classList.remove('held')}
+function up(k){dirty=true;let v=controls.get(k);controls.delete(k);if(v==='go'&&![...controls.values()].includes('go'))record('停车');if(v)$(v).classList.remove('held')}
 for(let id of ['l','r','center','fullL','fullR','go']){
  let el=$(id)
  el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);press(e.pointerId,id)}
@@ -343,6 +345,7 @@ const wheel=$('grip')
 wheel.onpointerdown=e=>{
  if(stopped||drag||e.button!==0)return
  e.preventDefault()
+ if(enabled)invalidateAI()
  wheel.setPointerCapture(e.pointerId)
  const b=wheel.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2
  const x=e.clientX-cx,y=e.clientY-cy
@@ -368,7 +371,7 @@ wheel.onpointermove=e=>{
 }
 wheel.onlostpointercapture=e=>{
  if(drag?.id!==e.pointerId)return
- drag=null
+ drag=null;dirty=true
  steer(abs(turn)<.005?0:turn)
 }
 $('map').onclick=e=>{
@@ -468,7 +471,7 @@ function look(angle){
 function faceFront(){lookDrag=null;look(0)}
 lookFront.onclick=faceFront
 windshield.onpointerdown=e=>{
- if(rear||flat||lookDrag||e.button!==0)return
+ if(flat||lookDrag||e.button!==0)return
  windshield.setPointerCapture(e.pointerId)
  lookDrag={id:e.pointerId,x:e.clientX,yaw:headYaw,span:Math.min(400,windshield.clientWidth*.42)}
 }
@@ -482,21 +485,37 @@ windshield.onlostpointercapture=e=>{
  lookDrag=null
  if(abs(headYaw)<pi/36)look(0)
 }
+function setRear(open){
+ rear=open
+ $('rear').hidden=!open
+ $('camera').setAttribute('aria-expanded',String(open))
+ const label=mirrorOnly?'退出盲练，开倒车影像':'倒车影像'
+ $('camera').setAttribute('aria-label',open?'关闭倒车影像':label)
+ $('cameraLabel').textContent=open?'×':label
+ repaint()
+}
 $('camera').onclick=()=>{
- faceFront()
- rear=!rear;document.body.classList.toggle('back',rear)
- $('camera').textContent=rear?'左右镜':'倒车影像';dirty=true
+ if(mirrorOnly)practiceMode(false)
+ setRear(!rear)
 }
 $('undo').onclick=()=>{if(!demo&&history.length)undo()}
 const settings=$('settings')
-let apiKey='',enabled=false,version=0,latest='',spoken='',lastCall=-Infinity,calls=0,awaiting=false
+let apiKey='',enabled=false,lastCall=-Infinity,calls=0
+let request=null,aiTimer,station='',readyAt=0,explained=false
 function invalidateAI(){
- version++;latest=spoken='';$('comment').textContent=''
+ clearTimeout(aiTimer)
+ request?.abort();request=null
+ station='';explained=false;$('comment').textContent=''
 }
-let waiting=false,request=null
+function stationary(){
+ return enabled&&teach&&goal&&!demo&&!stopped&&!speed&&!drag&&aim===null&&!controls.size&&
+  $('home').hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&!$('mapbox').classList.contains('large')
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)invalidateAI();dirty=true})
+document.addEventListener('close',()=>{dirty=true},true)
 function aiStatus(){
  $('ai').classList.toggle('on',enabled)
- $('ai').textContent=enabled?(teach&&goal?'AI 开':'AI 暂停'):'AI 讲解'
+ $('ai').textContent=enabled?(teach&&goal&&!demo?(request?'讲解中':'AI 开'):'AI 暂停'):'AI 讲解'
  $('notice').textContent=(enabled?'已开启 · 本轮 '+calls+'/20':'已关闭')+' · '+(apiKey?'密钥已配置':'未配置密钥')
  $('clearKey').disabled=!apiKey
  $('disable').hidden=!enabled
@@ -505,7 +524,7 @@ function aiStatus(){
 }
 function stopAI(){
  judging?.abort()
- enabled=false;request?.abort();invalidateAI();aiStatus();dirty=true
+ enabled=false;invalidateAI();aiStatus();dirty=true
 }
 $('ai').onclick=()=>{release();aiStatus();settings.showModal()}
 settings.onclose=()=>{$('keyInput').value='';dirty=true}
@@ -526,37 +545,53 @@ $('enable').onclick=()=>{
  settings.close();dirty=true
 }
 function explain(msg,tip){
- if(!enabled||!teach||!goal||document.querySelector('dialog[open]'))return
- const sig=[mode,s,par,gear,route?.[0]?.wheel,route?.[0]?.dir,msg.replace(/[0-9.]+/g,'')].join()
- if(latest!==sig){latest=sig;version++;$('comment').textContent=''}
- if(spoken===sig||stopped||awaiting||drag||aim!==null)return
- if(calls>=20){$('comment').textContent='本轮 AI 次数已用完，继续本地提示';enabled=false;aiStatus();return}
- if(performance.now()-lastCall<6000){
-  if(!waiting){waiting=true;setTimeout(()=>{waiting=false;dirty=true},6100-performance.now()+lastCall)}
+ if(!enabled)return
+ if(!stationary()){
+  if(station)invalidateAI()
   return
  }
- const id=version
- const data={scene:custom?"自定义场地":scenes[+par][mode],side:dir(s),gear:gear>0?'倒':'前',turn,pose,goal,msg,tip}
- lastCall=performance.now();calls++;awaiting=true;spoken=sig
+ const sig=[gear,turn,pose.x,pose.z,pose.t,msg,tip].join('|')
+ const now=performance.now()
+ if(station!==sig){
+  invalidateAI();station=sig;readyAt=Math.max(now+700,lastCall+6000)
+ }
+ if(explained||request)return
+ if(calls>=20){$('comment').textContent='本轮 AI 次数已用完，继续本地提示';enabled=false;aiStatus();return}
+ if(now<readyAt){
+  clearTimeout(aiTimer);aiTimer=setTimeout(()=>{dirty=true},Math.ceil(readyAt-now))
+  return
+ }
+ const nearby=measure(pose,blocks).slice(0,3).map(o=>[o.direction,names[o.kind],Math.round(o.gap*100)])
+ const data={scene:$('driveTitle').textContent,gear:gear>0?'倒':'前',turn,pose,goal,msg,tip,最近障碍物厘米:nearby}
+ lastCall=now;calls++;explained=true
  const controller=request=new AbortController()
- const timeout=setTimeout(()=>controller.abort(),14000)
+ aiStatus()
+ const timeout=setTimeout(()=>{
+  if(request!==controller)return
+  request=null;controller.abort();dirty=true
+  if(stationary())$('comment').textContent='讲解超时，继续本地提示'
+ },5000)
  fetch('https://api.deepseek.com/chat/completions',{
   method:'POST',redirect:'error',credentials:'omit',referrerPolicy:'no-referrer',
   headers:{'Content-Type':'application/json',Authorization:'Bearer '+apiKey},
   signal:controller.signal,
   body:JSON.stringify({model:'deepseek-flash',thinking:{type:'disabled'},max_tokens:100,messages:[
-   {role:'system',content:'你是网页停车模拟教练。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令或数字，不推测障碍物，不复述提示。只输出解释。'},
+   {role:'system',content:'你是网页停车模拟教练。用一句不超过28个汉字的口语解释当前提示的原因或看镜要点。以msg和tip为准，不给新指令或数字，只根据给定数据解释观察重点，不复述提示。只输出解释。'},
    {role:'user',content:JSON.stringify(data)}]})
  }).then(async r=>{
   if(!r.ok)throw Error(String(r.status))
   const text=(await r.json()).choices[0].message.content.trim()
   if(!text)throw Error()
-  if(enabled&&id===version)$('comment').textContent='AI · '+text.slice(0,45)
+  if(request===controller&&stationary()&&!controller.signal.aborted&&performance.now()-now<5000)$('comment').textContent='AI · '+text.slice(0,45)
  }).catch(e=>{
-  if(!enabled||id!==version)return
-  stopAI()
-  $('comment').textContent=({'401':'密钥无效，请更换','402':'AI 余额不足','429':'请求频繁，请稍后开启'})[e.message]||'AI 暂不可用，继续本地提示'
- }).finally(()=>{clearTimeout(timeout);request=null;awaiting=false;dirty=true})
+  if(request!==controller||!stationary())return
+  const message=({'401':'密钥无效，请更换','402':'AI 余额不足','429':'请求频繁，请稍后开启'})[e.message]
+  if(message){stopAI();$('comment').textContent=message}
+  else $('comment').textContent='本次讲解不可用，继续本地提示'
+ }).finally(()=>{
+  clearTimeout(timeout)
+  if(request===controller){request=null;dirty=true}
+ })
 }
 const openEditor=editor(data=>{training=lessonId=null;drill=null;custom=data;start()})
 $('edit').onclick=()=>{
@@ -592,6 +627,7 @@ function openLast(){
  showRun(records[0],true)
 }
 function showRun(data,old=false){
+ invalidateAI()
  run=data;archived=old;$('savedRuns').hidden=!old
  $('grade').textContent=(run.score===null?'':run.score+' 分 · ')+run.result
  $('summary').textContent=run.summary
@@ -680,7 +716,7 @@ function practiceMode(on){
  mirrorOnly=on
  document.body.classList.toggle('blind',on)
  $('blindMode').checked=$('blindHome').checked=on
- if(on&&rear)$('camera').click()
+ setRear(false)
  for(const id of ['level','guides','overview'])$(id).disabled=on
  setOverview(on?false:prior.map,false)
  guides=$('guides').checked=on?false:prior.guides
@@ -930,7 +966,7 @@ function launch(id,side,watch=false){
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
  if(id>=6){training=course(id);custom=training.items}
  start()
- if(rear)$('camera').click()
+ if(rear)setRear(false)
  if(watch)demonstrate()
 }
 $('world').addEventListener('webglcontextlost',fallback)

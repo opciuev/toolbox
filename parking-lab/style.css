@@ -50,8 +50,8 @@ body{--w:min(calc((100dvh - var(--head) - var(--band)) * .35 - 40px),22vw)}
 #grip{position:absolute;inset:0;border-radius:50%;cursor:grab;touch-action:none}
 #grip:active{cursor:grabbing;box-shadow:0 0 0 2px #ffc13b88}
 #grip:before{content:"";position:absolute;inset:29%;border-radius:50%;cursor:ew-resize}
-#rear{display:none;position:absolute;inset:0;height:66%;transform:scaleX(-1)}
-.back #rear{display:block}.back .mirror{display:none}
+#rear{transform:scaleX(-1)}
+#rear[hidden]{display:none}
 #options{z-index:1}
 #map{cursor:crosshair}#mapbox small{pointer-events:none}
 #undo{position:absolute;left:4%;bottom:4%;font-size:12px;padding:4px 7px}
@@ -60,7 +60,7 @@ body{--w:min(calc((100dvh - var(--head) - var(--band)) * .35 - 40px),22vw)}
 #settings button{padding:8px}
 #enable,#ai.on{background:#ffc13b;color:#152130}
 @media(max-width:960px){header div{gap:5px}header div button{padding:7px}#options button{padding:5px 7px}}
-@media(max-aspect-ratio:1/1){#rear{height:58%}#options{width:max-content}#mapbox small{font-size:9px}header b{font-size:15px}#settings button{font-size:13px}#undo{font-size:10px}}
+@media(max-aspect-ratio:1/1){#options{width:max-content}#mapbox small{font-size:9px}header b{font-size:15px}#settings button{font-size:13px}#undo{font-size:10px}}
 @media(max-height:560px) and (orientation:landscape){}
 #scenario{font:inherit;font-weight:600;color:#ffcd5a;background:#26374b;border:1px solid #758497;border-radius:8px;padding:6px;cursor:pointer}
 #options{width:max-content}
