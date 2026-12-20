@@ -424,3 +424,8 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #chatLog .guideRow b{color:#86efd1;flex:0 0 4em}
 #home #pairLesson{float:right;margin:0 0 5px 8px;padding:5px 9px;color:var(--mint);background:#214444;font-size:12px;border-radius:8px}
 #home #lessonCard .caption h1{clear:both}#home #lessonCard .caption:has(#pairLesson:not([hidden])) h1{padding-top:5px}
+#preview{cursor:pointer;display:block}
+#previewToggle{position:absolute;bottom:9px;left:12px;display:flex;align-items:center;gap:7px;color:#dffbf4;background:#08141ee8;padding:7px 10px;font-size:12px;border-radius:9px}
+#previewToggle:before{content:"";width:4px;height:11px;border-inline:3px solid var(--mint)}
+#previewToggle.paused:before{width:0;height:0;border:6px solid transparent;border-left:9px solid var(--mint);border-right:0}
+#previewProgress{position:absolute;bottom:0;left:0;width:100%;height:3px;transform-origin:left;background:var(--mint);pointer-events:none}

@@ -62,6 +62,11 @@ export function course(id,endWall=false,side=1){
  let p,path
  if(tightLessons.includes(id)){
   ({p,path}=tightParking(id,items))
+ }else if(id>=2&&id<=4){
+  p={x:0,z:6.6-8*Math.sin(a)-b*Math.cos(a)-1.75,t:0}
+  path=[[0,1.75],[1.5,4*a],[0,b],[-1.5,4*a]]
+  if(id!==3)items.push(obj('car',3.25,id===2?-1.05:11.6))
+  items.push(obj('curb',4.85,4,0,.26,24))
  }else if(id===0||id===1){
   p={x:0,z:6.6-8*Math.sin(a)-b*Math.cos(a)-1.75,t:0}
   path=[[0,1.75],[1.5,4*a],[0,b],[-1.5,4*a],[0,-.85]]
@@ -230,6 +235,7 @@ export function course(id,endWall=false,side=1){
  if(id===47)Object.assign(items.at(-1),{x:-.18,side:.18,w:2.6,h:5.3,minSides:[.38,.12]})
  if([44,46,48].includes(id))items.at(-1).w=2.2
  if(id===39)items.at(-1).w=2.04
+ if(id>=2&&id<=4)Object.assign(items.at(-1),{w:2.8,h:7})
  if(id===45)items.at(-1).parallel=true
  if(id===41){items.at(-1).w=2.4;items.at(-1).h=6}
  if(id===31){items.at(-1).w=2.8;items.at(-1).h=7}
@@ -238,7 +244,7 @@ export function course(id,endWall=false,side=1){
  if(id===23){items.at(-1).x=-.25;items.at(-1).side=.25}
  if(id===25)items.at(-1).unmarked=true
  if(id===0||id===1){items.at(-1).w=2.4;items.at(-1).h=6.6}
- if(side<0&&([0,1,5].includes(id)||flipTight(id)||alleyLessons.includes(id))){
+ if(side<0&&(id<=5||flipTight(id)||alleyLessons.includes(id))){
   for(const o of items){o.x=-o.x;o.t=-o.t}
   path=path.map(([w,d])=>[-w,d])
  }

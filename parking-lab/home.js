@@ -1,3 +1,4 @@
+import {previewPlayer,previewRoute,fitRoute} from './preview'
 import {tightLessons,pairedLesson} from './tight-parking'
 import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
 import {lessons,course,sideText,reversible,alleyLessons} from './courses'
@@ -39,7 +40,7 @@ function dimension(c,id,side){
  c.fillStyle='#162130';c.beginPath();c.roundRect(tx-w/2,ty-29,w,58,13);c.fill()
  c.fillStyle='#ffcf76';c.fillText(label,tx,ty);c.restore()
 }
-function diagram(canvas,id,side){
+function diagram(canvas,id,side,items,animation){
  const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
  c.save()
  c.fillStyle='#253342';c.fillRect(0,0,w,h)
@@ -47,18 +48,16 @@ function diagram(canvas,id,side){
  for(let i=0;i<w;i+=28)for(let j=0;j<h;j+=28)c.fillRect(i,j,2,2)
  let objects=[]
  c.translate(w/2,h/2)
- if(id<5&&id>=2){
+ if(id>=2&&id<=4){
   c.scale(57,57);c.rotate(-Math.PI/2);c.translate(-1.36*side,-5)
-  objects.push({...obj('bay',3.25*side,5.5,0,2.8,7),target:true},obj('curb',4.85*side,4,0,.25,24),obj('ego',0,-1))
-  if(id===2)objects.push({...obj('car',3.25*side,-1.05),color:0xd9e1ea})
-  if(id===4)objects.push(obj('car',3.25*side,11.6))
+  objects=items
  }else if(id===-1){
   c.scale(46,46);c.translate(0,-2.5)
   for(let i=-3;i<=3;i++)objects.push({...obj('bay',i*3.1,4.55),target:false})
   objects.push(obj('ego',5*side,-.6,-side*Math.PI/2),obj('car',-3.1,4.7),obj('car',3.1,4.9))
   if(id===-1)objects.push(obj('bed',-8,0,Math.PI/2),obj('pillar',-5,1),obj('cone',-1,0))
  }else{
-  objects=course(id,false,side).items
+  objects=items
   const focus=objects.filter(o=>['ego','bay','car'].includes(o.kind))
   const xs=focus.map(o=>o.x),zs=focus.map(o=>o.z)
   const across=[22,39,41,42,45,46].includes(id)
@@ -69,7 +68,9 @@ function diagram(canvas,id,side){
   if(id===13||id===16)c.translate(0,-4)
   else c.translate(-(Math.max(...xs)+Math.min(...xs))/2,-(Math.max(...zs)+Math.min(...zs))/2+(id===10||id===11?1:0))
  }
+ if(animation)fitRoute(c,animation.bounds)
  for(const o of ordered(objects)){
+  if(animation&&o.kind==='ego')continue
   if(!o.unmarked)drawObject(c,o,46)
   if(o.kind==='bed'){
    c.fillStyle='#76ae79'
@@ -77,10 +78,13 @@ function diagram(canvas,id,side){
   }
  }
  dimension(c,id,reversible(id)?side:1)
+ const transform=c.getTransform()
  c.restore()
+ return transform
 }
 export function homeScreen(launch,pause,free,archive,resetDemo){
  const home=$('home'),drive=$('driving')
+ const preview=previewPlayer($('preview'),$('previewToggle'),$('previewProgress'))
  let groups=chapters,current=sequence[0],side=1,group=0
  const next=()=>sequence.find(i=>!passed().has(i))??sequence[0]
  function pick(id){
@@ -122,7 +126,9 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
    }
    list.append(panel)
   })
-  diagram($('preview'),id,side)
+  const {items,path}=course(id,false,side)
+  const animation=previewRoute(items,path,id,side)
+  preview(animation,background=>diagram(background,id,side,items,animation))
  }
  function browse(set,id=set[0][2][0]){
   groups=set;group=Math.max(0,set.findIndex(row=>row[2].includes(id)))

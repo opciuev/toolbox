@@ -276,3 +276,17 @@ assert.equal(measure({x:0,z:10,t:0},[obj('wall',1.3,4,0,.2,24)])[0].direction,'å
  assert(inside(axle(obj('ego',0,goal.z)),goal))
  console.log('Paired tight parking, exit routes and driver clearance passed')
 }
+{
+ const {previewRoute}=moduleFor('preview.js')
+ const {reversible}=moduleFor('courses.js')
+ for(let id=0;id<lessons.length;id++)for(const s of reversible(id)?[1,-1]:[1]){
+  const {items,path}=course(id,false,s),anim=previewRoute(items,path,id,s)
+  const blocks=items.filter(solid)
+  for(let k=0;k<=300;k++){
+   const f=anim.sample(anim.total*k/300)
+   assert(!impact(center(f.pose),blocks),'preview collision '+[id,s,k])
+  }
+  assert(inside(anim.sample(anim.total).pose,goalFor(items)),'preview endpoint '+[id,s])
+ }
+ console.log('All 49 course previews and mirrored routes passed')
+}
