@@ -1,4 +1,4 @@
-import {tailLessons,tailLabel} from './courses'
+import {tailLessons,tailLabel,rearGaps} from './courses'
 import {position} from './steering'
 import {demonstration} from './demo'
 import {axle,center,drawObject,world} from './lot'
@@ -8,11 +8,12 @@ import {axle,center,drawObject,world} from './lot'
 export function previewRoute(items,path,id,side){
  const initial=axle(items.find(o=>o.kind==='ego'))
  const demo=demonstration(initial,path,id,side)
+ const bay=tailLessons.includes(id)?items.find(o=>o.target):null
  const bounds=[]
  let total=0
  const moves=demo.segments.slice(0,-1).map((n,i)=>{
-  const pause=i===0?.45:n.dir!==path[i-1].dir?.48:.24
-  const duration=Math.max(.55,n.travelTime*.45)
+  const pause=bay?(i===0?1.6:.9):i===0?.45:n.dir!==path[i-1].dir?.48:.24
+  const duration=Math.max(bay?1.8:.55,n.travelTime*(bay?.85:.45))
   const from=total,go=from+pause,end=go+duration
   total=end
   const t=n.start+.9+n.steeringTime
@@ -30,7 +31,7 @@ export function previewRoute(items,path,id,side){
   const time=seconds<go?t-n.steeringTime*(go-seconds)/(go-from):t+n.travelTime*(seconds-go)/(end-go)
   return demo.sample(time)
  }
- return {bounds,total,sample,tail:tailLessons.includes(id)}
+ return {bounds,total,sample,bay,path}
 }
 
 // Expand the static framing only when the vehicle swings outside the card.
@@ -38,7 +39,7 @@ export function fitRoute(c,bounds){
  const {width,height}=c.canvas,m=c.getTransform()
  let factor=1
  for(const point of bounds){
-  const {x,y}=m.transformPoint(point)
+  const {x,y}=m.transformPoint({x:point.x,y:point.z})
   factor=Math.min(factor,(width/2-18)/Math.abs(x-width/2),(height/2-20)/Math.abs(y-height/2))
  }
  if(factor<1){
@@ -63,7 +64,21 @@ export function previewPlayer(canvas,button,progress){
    c.fillStyle='#0b2032';c.fillRect(-.105,-.33,.21,.66);c.restore()
   }
   c.restore()
-  const label=route.tail&&elapsed<route.total-1.15?tailLabel(f.pose.t)+' · '+position(Math.round(f.turn*100)/100):elapsed>=route.total-1.15?'到位':f.gear===1?'倒车':'前进'
+  const op=f.gear===1?'倒车':'前进'
+  let label=elapsed>=route.total-1.15?'到位':op
+  if(route.bay){
+   for(const {corner,cm,side} of rearGaps(f.pose,route.bay)){
+    const {x,y}=transform.transformPoint({x:corner.x,y:corner.z}),tx=canvas.width/2+side*405,ty=Math.min(y,420)
+    const color=cm<10?'#ff997c':'#84eed2'
+    c.save();c.strokeStyle=c.fillStyle=color;c.lineWidth=4
+    c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke()
+    c.beginPath();c.arc(x,y,9,0,2*Math.PI);c.fill()
+    c.fillStyle='#0b1b2b';c.beginPath();c.roundRect(tx-85,ty-30,170,60,14);c.fill()
+    c.font='bold 34px sans-serif';c.textAlign='center';c.fillStyle=color
+    c.fillText(cm+' cm',tx,ty+12);c.restore()
+   }
+   if(label!=='到位')label=tailLabel(f.pose.t)+' · '+op+' · '+position(route.path[f.index]?.wheel??0)
+  }
   if(button.textContent!==label)button.textContent=label
   progress.style.transform='scaleX('+Math.min(1,elapsed/(route.total-1.15))+')'
  }

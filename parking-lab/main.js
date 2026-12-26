@@ -4,7 +4,7 @@ import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
-import {lessons,course,remaining,sideText,tailLessons,tailLabel,alleyLessons} from './courses'
+import {lessons,course,remaining,sideText,tailLessons,tailLabel,rearGaps,alleyLessons} from './courses'
 import {homeScreen} from './home'
 import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
@@ -77,7 +77,7 @@ function release(){
 function start(){
  faceFront()
  if(training)delete training.resume
- release();stopped='';turn=0;setGear(training?.path[0].dir??1,true);history=[];speed=0
+ release();stopped='';turn=0;setGear(tailLessons.includes(lessonId)?1:training?.path[0].dir??1,true);history=[];speed=0
  $('learn').classList.toggle('active',!!drill)
  $('edit').classList.toggle('active',!!custom&&!drill&&!training)
  $('driveTitle').textContent=lessonId!==null?sideText(lessons[lessonId][1],lessonId,s):drill?'热身训练':custom?'自由练习场':par?'侧方停车':'倒车入库'
@@ -225,9 +225,10 @@ function advice(){
  }
  if(!n)return ['暂未找到可行路线','换挡调整或点撤回。'+err]
  const diff=n.wheel-turn,op=n.dir>0?'倒车':'前进',delta=n.len.toFixed(1)
- if(tailLessons.includes(lessonId)&&n.dir===1&&n.wheel*e.t<0&&route[1]?.wheel===0&&route[1].dir===1&&(!speed||gear===1)){
-  const action=abs(diff)>.035?(speed?'先停，':'')+instruction(turn,n.wheel):n.len<.36?'准备松开':'保持方向，倒车'
-  return [action,'再倒约 '+delta+' 米。看两侧镜，车身与库线平行时停下回正。']
+ if(tailLessons.includes(lessonId)&&n.dir!==gear)return [speed?'先松开，停稳':'挂'+(n.dir<0?'前进挡 D':'倒挡 R'),'停稳后换挡，再'+op+'约 '+delta+' 米。']
+ if(tailLessons.includes(lessonId)&&n.dir*n.wheel*e.t<0&&route[1]?.wheel===0&&route[1].dir===1&&gear===n.dir){
+  const action=abs(diff)>.035?(speed?'先停，':'')+instruction(turn,n.wheel):n.len<.36?'准备松开':'保持方向，'+op
+  return [action,op+'约 '+delta+' 米，平行就停，回正'+(n.dir<0?'换倒挡':'')+'。']
  }
  if(abs(diff)>.035)return [(speed?'先停，':'')+instruction(turn,n.wheel),(turn&&n.wheel?'目标为'+position(n.wheel)+'。':'')+'然后'+op+'约 '+delta+' 米。'+(n.wheel&&n.dir>0?'看'+dir(n.wheel)+'镜，留意车尾。':'注意两侧间距。')]
  const next=route[1]
@@ -271,8 +272,10 @@ function info(){
   else if(state.startsWith('还差'))tip=state+'。平行时停下回正。'
  }
  if(tailLessons.includes(lessonId)&&(teach||demo)&&!mirrorOnly&&!stopped){
-  const e=offset(pose,goal),cm=Math.round(e.x*100)
-  tip=tailLabel(e.t)+' · '+(cm?'车身中心偏'+dir(cm)+abs(cm)+'厘米':'已居中')+'。'+tip
+  const gaps=rearGaps(pose,goal.box)
+  const gapText=gaps.every(g=>g.corner.z>=goal.box.z-goal.box.h/2)?
+   ' · 后角距线 '+gaps.map(g=>dir(g.side)+(g.cm<0?'越线':'')+abs(g.cm)).join(' / ')+' 厘米':''
+  tip=tailLabel(offset(pose,goal).t)+gapText+'。'+tip
  }
  $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
  $('action').classList.toggle('crossTurn',/向[左右]打 [23](?:\.\d+)? 圈/.test(msg))

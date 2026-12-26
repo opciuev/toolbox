@@ -1,11 +1,19 @@
 import {tightParking,tightLessons} from './tight-parking'
-import {obj,center,axle} from './lot'
+import {obj,center,axle,world} from './lot'
 import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const alleyLessons=[10,22,42,39,40,11,41]
 export const flipTight=id=>tightLessons.includes(id)&&id<=46
 export const tailLessons=[49,50,51]
-const angles=[10,25,40]
+const angles=[5,10,10]
+// Horizontal distance from each rear bumper corner to its bay line.
+export function rearGaps(p,bay){
+ return [-1,1].map(side=>{
+  const corner=world(center(p),side*.9,2.2)
+  const cm=Math.round((bay.w/2-side*(corner.x-bay.x))*100)
+  return {corner,cm,side}
+ })
+}
 export function tailLabel(t){
  const angle=Math.round(t*180/pi)
  return angle?'车尾朝'+(angle>0?'右':'左')+Math.abs(angle)+'°':'车身平行'
@@ -62,17 +70,20 @@ export const lessons=[
  ['窄路停车','前后被夹 · 侧方挪出','车头车尾各余 70 厘米。先看后车，再小幅前后挪动。车头能绕开前车后，仍要检查外侧墙。','高难'],
  ['靠墙停车','右墙左柱 · 留出开门位','右边是墙，左侧有柱子和邻车。模拟目标为左侧至少留 55 厘米，右侧至少留 18 厘米。','高难'],
  ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难'],
- ...angles.map((angle,i)=>['车尾调直','车尾朝右 '+angle+'°','本例从中线左边起倒，左打 '+(i+1)*.5+' 圈。看两侧镜，车身和库线平行时停下，回正直倒。','专项'])
+ ...angles.map((angle,i)=>['半库调直','半库朝右 '+angle+'° · '+(i===2?'贴线':'有余量'),i===2?
+  '右后角几乎贴线，先别继续倒。挂 D，右打 1 圈往前拉。车身平行就停，回正挂 R 直倒。':
+  '右后角还有余量。挂 R，左打 '+(i+1)*.5+' 圈慢倒。看两侧镜，车身和库线平行就停，回正直倒。','专项'])
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
  if(tailLessons.includes(id)){
-  const i=tailLessons.indexOf(id),angle=angles[i]*pi/180,wheel=-(i+1)*.5
-  // Solve backwards so the axle reaches the centre line as the car straightens.
-  const length=angle/advance({x:0,z:0,t:0},1,-wheel).t
-  p=advance({x:0,z:2.5,t:0},-length,wheel)
-  path=[[wheel,length],[0,3.6]]
+  const i=tailLessons.indexOf(id),angle=angles[i]*pi/180,wheel=[-.5,-1,1][i]
+  // Keep the same insertion depth. Solve for the offset that ends on the centre line.
+  const distance=-angle/advance({x:0,z:0,t:0},1,wheel).t
+  const alignedZ=3.65+distance*Math.sin(angle)/angle
+  p=advance({x:0,z:alignedZ,t:0},-distance,wheel)
+  path=[[wheel,distance],[0,6.1-alignedZ]]
   for(const x of [-2.5,2.5])items.push(obj('car',x,5))
   wall(0,7.85,10,.2)
  }else if(tightLessons.includes(id)){

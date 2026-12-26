@@ -31,13 +31,17 @@ for(let i=0;i<9;i++){
  assert(inside(p,g))
 }
 console.log('6 orientations and 9 template routes passed')
-const {course,remaining,lessons,tailLessons}=moduleFor('courses.js')
+const {course,remaining,lessons,tailLessons,rearGaps}=moduleFor('courses.js')
 for(const [i,id] of tailLessons.entries())for(const side of [1,-1]){
  const {items,path}=course(id,false,side),start=axle(items.find(o=>o.kind==='ego'))
- assert.equal(Math.round(start.t*180/Math.PI),side*[10,25,40][i])
- assert(start.x*side<0)
- assert.deepEqual(path.map(n=>n.wheel),[-side*(i+1)*.5,side*0])
- const aligned=advance(start,path[0].len,path[0].wheel)
+ assert.equal(Math.round(start.t*180/Math.PI),side*[5,10,10][i])
+ const bay=items.find(o=>o.target),mouth=bay.z-bay.h/2
+ const gaps=rearGaps(start,bay)
+ assert(gaps.every(g=>g.corner.z-mouth>2&&g.corner.z-mouth<2.7&&g.cm>=0))
+ assert.equal(Math.min(...gaps.map(g=>g.cm))<5,i===2)
+ assert.equal(path[0].dir,i===2?-1:1)
+ assert.deepEqual(path.map(n=>n.wheel),[side*[-.5,-1,1][i],side*0])
+ const aligned=advance(start,path[0].dir*path[0].len,path[0].wheel)
  assert(Math.abs(aligned.t)+Math.abs(aligned.x)<1e-8)
 }
 for(let id=6;id<lessons.length;id++){
