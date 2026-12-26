@@ -1,10 +1,46 @@
 import {tightParking,tightLessons} from './tight-parking'
-import {obj,center,axle,world} from './lot'
+import {obj,center,axle,world,local} from './lot'
 import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const alleyLessons=[10,22,42,39,40,11,41]
 export const flipTight=id=>tightLessons.includes(id)&&id<=46
-export const tailLessons=[50,49]
+export const tailLessons=[50,49,51]
+// The entrance corner is measured across the car axis until the rear axle
+// reaches the mouth. Then compare the tyre edge with the actual side line.
+const tyreEdge=.89,tyreCentre=.76
+export function mirrorCue(p,bay,side){
+ const x=bay.x+side*bay.w/2,mouth=bay.z-bay.h/2
+ const hub=world(p,side*tyreCentre,0)
+ const tyre=world(p,side*tyreEdge,0)
+ if(Math.abs(hub.z-mouth)<.18&&Math.abs(hub.x-bay.x)<bay.w/2){
+  return {side,gap:hub.z-mouth,kind:'mouth',from:hub,to:{x:hub.x,z:mouth},lineEnd:{x,z:mouth}}
+ }
+ if(tyre.z>=mouth){
+  const gap=side*(x-tyre.x)
+  return {side,gap,kind:'wheel',from:tyre,to:{x,z:tyre.z}}
+ }
+ const to={x,z:mouth},corner=local(to,p),gap=side*corner.x-.9
+ return {side,gap,kind:'corner',from:world(p,side*.9,corner.z),to}
+}
+function mirrorEntry(){
+ const mode=Math.floor(Math.random()*4),wheel=mode===0?1.25:1.5
+ const radius=1/advance({x:0,z:0,t:0},1,wheel).t
+ let angle,alignedZ
+ if(mode===3){
+  angle=(12+Math.random()*5)*pi/180
+  alignedZ=2.35+.06+Math.random()*.1+(radius-tyreCentre)*Math.sin(angle)
+ }else if(mode===2){
+  const gap=.05+Math.random()*.07
+  angle=Math.acos((radius-1.2+gap)/(radius-tyreEdge))
+  alignedZ=2.4+Math.random()*.17+radius*Math.sin(angle)
+ }else{
+  angle=((mode===0?40:48)+Math.random()*5)*pi/180
+  const gap=mode===0 ? .08+Math.random()*.09 : .72+Math.random()*.23
+  alignedZ=2.35+(radius-.9-gap-(radius-1.2)*Math.cos(angle))/Math.sin(angle)
+ }
+ const arc=radius*angle
+ return {p:advance({x:0,z:alignedZ,t:0},-arc,wheel),path:[[wheel,arc],[0,6.1-alignedZ]]}
+}
 // Vary depth and lateral offset while retaining a known recovery path.
 function randomRecovery(){
  const degrees=5+Math.random()*26,angle=degrees*pi/180
@@ -75,12 +111,17 @@ export const lessons=[
  ['靠墙停车','右墙左柱 · 留出开门位','右边是墙，左侧有柱子和邻车。模拟目标为左侧至少留 55 厘米，右侧至少留 18 厘米。','高难'],
  ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难'],
  ['半库调直','半库纠偏 · 随机练习','车尾已经进库，自己看镜子调直。卡住时点「怎么调」看下一步。','随机'],
- ['倒车入库','从库外倒入 · 随机练习','从通道开始，自己找打方向和回正的位置。倒到一半歪了，点「怎么调」。','随机']
+ ['倒车入库','从库外倒入 · 随机练习','从通道开始，自己找打方向和回正的位置。倒到一半歪了，点「怎么调」。','随机'],
+ ['后视镜','看库角和后轮 · 随机练习','点后视镜放大，看库角开口宽窄、后轮离侧线或库口横线多远。「两指」只作目测参照，调镜和画面大小都会影响观感。','随机']
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
- if(id===50){
+ if(id===51){
+  ({p,path}=mirrorEntry())
+  for(const x of [-2.5,2.5])items.push(obj('car',x,5))
+  wall(0,7.85,14,.2)
+ }else if(id===50){
   // Reverse the approach from a straightened car just inside the bay.
   const angle=(62+28*Math.random())*pi/180,straight=.5+1.55*Math.random()
   const alignedZ=3.38+.48*Math.random()

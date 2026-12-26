@@ -3,7 +3,7 @@ import {alleyLessons,tailLessons} from './courses'
 // Keep lesson IDs stable for saved runs. Optional drills don't block progression.
 export const chapters=[
  ['窄路进出车位','在同一个场地先练停车，再练驶出。留意哪一侧先没空间，停稳再换向。',tightLessons],
- ['随机倒车入库','从库外开始，或只练进库一半后的调整。点「重来」保留原题。',tailLessons],
+ ['随机倒车入库','练完整倒库、半库纠偏，或专练从后视镜看库角和后轮。',tailLessons],
  ['窄巷实战','先过直角弯，再从交错停车中穿行、倒出。最后练退让、倒进院门、掉头和短位侧方。',alleyLessons],
  ['两车之间怎么倒','同一个目标，比较先摆头和直接倒两种路线。再试没有标线的车位。',[33,5,25]],
  ['倒歪了怎么救','先区分车身歪和整体偏。车角已经贴柱时，练习停下拉正。',[17,28,38]],

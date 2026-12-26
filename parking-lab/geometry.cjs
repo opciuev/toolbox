@@ -31,17 +31,21 @@ for(let i=0;i<9;i++){
  assert(inside(p,g))
 }
 console.log('6 orientations and 9 template routes passed')
-const {course,remaining,lessons,tailLessons,rearGaps}=moduleFor('courses.js')
+const {course,remaining,lessons,tailLessons,mirrorCue,rearGaps}=moduleFor('courses.js')
 for(const id of tailLessons)for(const side of [1,-1]){
- const angles=new Set()
+ const angles=new Set(),cases=new Set()
  for(let i=0;i<300;i++){
   const {items,path}=course(id,false,side),goal=goalFor(items),blocks=items.filter(solid)
   let p=axle(items.find(o=>o.kind==='ego'))
   angles.add(p.t)
-  assert.equal(Math.sign(p.t),id===50?-side:side)
+  assert.equal(Math.sign(p.t),id===49?side:-side)
   const bay=goal.box,mouth=bay.z-bay.h/2
   if(id===50)assert(rearGaps(p,bay).every(g=>g.corner.z<mouth))
-  else assert(rearGaps(p,bay).every(g=>g.corner.z-mouth>1.2))
+  else if(id===51){
+   const cue=mirrorCue(p,bay,side)
+   assert(cue.gap>.049&&cue.gap<.96)
+   cases.add(cue.kind==='corner'?(cue.gap<.25?'narrow':'wide'):cue.kind)
+  }else assert(rearGaps(p,bay).every(g=>g.corner.z-mouth>1.2))
   for(const n of path)for(let j=0;j<50;j++){
    assert(!impact(center(p),blocks))
    p=advance(p,n.dir*n.len/50,n.wheel)
@@ -49,6 +53,7 @@ for(const id of tailLessons)for(const side of [1,-1]){
   assert(inside(p,goal))
  }
  assert(angles.size>250)
+ if(id===51)assert.equal(cases.size,4)
 }
 for(let id=6;id<lessons.length;id++){
  const {items,path}=course(id),goal=goalFor(items),hit=p=>impact(center(p),items.filter(solid))
@@ -181,7 +186,7 @@ for(const id of [14,23,25,33,34,35,36,37,38]){
   assert(f.tip)
  }
 }
-assert.equal(new Set(sequence).size,34)
+assert.equal(new Set(sequence).size,35)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
 {
  const {parseSummary,legacyPoints}=moduleFor('review.js')

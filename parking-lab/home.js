@@ -100,6 +100,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
   $('focus').textContent=mirror(description,id)
   $('difficulty').textContent=difficulty
   $('mirrorLot').hidden=random||!reversible(id)
+  $('mirrorDrill').hidden=!random||id===51
   $('pairLesson').hidden=!random&&!tightLessons.includes(id)
   $('pairLesson').textContent=random?(id===50?'只练半库纠偏 →':'从库外倒入 →'):id%2?'同场地练出库 →':'同场地练入库 →'
   $('mirrorLot').textContent=alleyLessons.includes(id)||tightLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
@@ -168,6 +169,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  $('issues').onclick=()=>browse(questions)
  $('places').onclick=()=>browse(places)
  $('nextLesson').onclick=()=>{space('classes');browse(chapters,next());back()}
+ $('mirrorDrill').onclick=()=>browse(chapters,51)
  $('pairLesson').onclick=()=>browse(chapters,tailLessons.includes(current)?tailLessons.find(i=>i!==current):pairedLesson(current))
  $('mirrorLot').onclick=()=>{side*=-1;pick(current)}
  for(const k of ['classes','free'])$(k).onclick=()=>space(k)
@@ -184,7 +186,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  if(location.hash==='#drive')window.history.replaceState(null,'',location.pathname+location.search)
  const params=new URLSearchParams(location.search)
  const raw=params.get('lesson')
- const requested=/^5[1-4]$/.test(raw)?'49':raw
+ const requested=/^5[2-4]$/.test(raw)?'49':raw
  const initial=chapters.flatMap(row=>row[2]).find(id=>String(id)===requested)
  diagram($('freeArt'),-1,1);browse(chapters,initial??next());$('boot').remove()
  if(tailLessons.includes(initial)&&params.get('practice')==='1')queueMicrotask(()=>$('begin').click())

@@ -341,7 +341,7 @@ function lines(turn){
  coords.needsUpdate=shades.needsUpdate=true;ribbon.setDrawRange(0,count)
 }
 const rearCtx=document.getElementById('rear').getContext('2d')
-function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=0,outside=false){
+function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=0,outside=false,cue=null){
  const y=elevation(x,z),grade=Math.atan(elevation(x-Math.sin(t),z-Math.cos(t))-y)
  lines(turn);paths.position.set(x,y,z);paths.rotation.set(grade,t,0,'YXZ');paths.visible=guides
  let W=world.clientWidth,H=world.clientHeight,p=Math.min(devicePixelRatio,1.6)
@@ -362,6 +362,29 @@ function render({x,z,t},turn,rear,guides=true,pitch=[.27,.27],yaw=[0,0],headYaw=
  let f=56,ang=Math.atan(w/h*Math.tan(f*Math.PI/360))
  view(s*1.12,-2.75,Math.PI+s*(ang-.205+yaw[i]),pitch[i],f,w,h)
  ctx.drawImage(world,0,world.height-h,w,h,0,0,w,h)
+ if(cue?.side===s){
+  // Project before the canvas is mirrored by CSS, using this mirror's camera.
+  const pts=[cue.from,cue.to].map(q=>new T.Vector3(q.x,.04,q.z).project(cam))
+  if(pts.every(q=>Math.max(Math.abs(q.x),Math.abs(q.y),Math.abs(q.z))<=1)){
+   const [[u,v],[m,n]]=pts.map(q=>[(q.x+1)*w/2,(1-q.y)*h/2])
+   const r=Math.max(2,h*.018)
+   ctx.save();ctx.lineCap='round'
+   if(cue.lineEnd){
+    // Extend the painted entrance line through the bodywork to the hidden wheel.
+    const q=new T.Vector3(cue.lineEnd.x,.04,cue.lineEnd.z).project(cam)
+    ctx.save();ctx.strokeStyle='#ffb135';ctx.lineWidth=r*.6;ctx.setLineDash([r,r])
+    ctx.beginPath();ctx.moveTo(m,n);ctx.lineTo((q.x+1)*w/2,(1-q.y)*h/2);ctx.stroke();ctx.restore()
+   }
+   ctx.strokeStyle='#102333';ctx.lineWidth=r*2
+   ctx.beginPath();ctx.moveTo(u,v);ctx.lineTo(m,n);ctx.stroke()
+   ctx.strokeStyle='#fff';ctx.lineWidth=r*.75;ctx.stroke()
+   for(const [a,b,col] of [[u,v,'#72f3cf'],[m,n,'#ffb135']]){
+    ctx.beginPath();ctx.arc(a,b,r,0,Math.PI*2);ctx.fillStyle=col;ctx.fill()
+    ctx.strokeStyle='#102333';ctx.lineWidth=r*.4;ctx.stroke()
+   }
+   ctx.restore()
+  }
+ }
  })
  body.visible=false
  if(rear){

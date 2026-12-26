@@ -4,7 +4,7 @@ import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
-import {lessons,course,remaining,sideText,tailLessons,rearGaps,alleyLessons} from './courses'
+import {lessons,course,remaining,sideText,tailLessons,mirrorCue,rearGaps,alleyLessons} from './courses'
 import {homeScreen} from './home'
 import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
@@ -94,6 +94,7 @@ function start(){
  $('driveTitle').textContent=lessonId!==null?sideText(lessons[lessonId][1],lessonId,s):drill?'热身训练':custom?'自由练习场':par?'侧方停车':'倒车入库'
  $('sessionTitle').hidden=true
  $('edit').hidden=lessonId!==null||!!drill
+ if(lessonId===51)turn=training.initialTurn
  if(drill)turn=drill.start
  $('edit').disabled=[13,16].includes(lessonId)
  $('fullL').textContent=[13,16].includes(lessonId)?'弯道左打':'左打死'
@@ -258,6 +259,10 @@ function wallGaps(p){
  // The neighbour and wall sit 17 cm and 6 cm outside the painted lines.
  return '左侧邻车 '+Math.round((left+.17)*100)+' 厘米 · 右墙 '+Math.round((right+.06)*100)+' 厘米'
 }
+function currentMirrorCue(){
+ if(lessonId!==51||mirrorOnly||stopped||!(showAdjustment||teach))return null
+ return mirrorCue(pose,goal.box,s)
+}
 function info(){
  let [msg,tip]=demo?[demo.frame.title,demo.frame.tip]:advice()
  if((demo||teach)&&[6,12].includes(lessonId)&&!stopped){
@@ -289,8 +294,13 @@ function info(){
   else if(state.startsWith('还差'))tip=state+'。平行时停下回正。'
  }
  if(tailLessons.includes(lessonId)&&(teach||showAdjustment||demo)&&!mirrorOnly&&!stopped){
+  const cue=currentMirrorCue()
   const gaps=rearGaps(pose,goal.box)
-  if(gaps.every(g=>g.corner.z>=goal.box.z-goal.box.h/2)){
+  if(cue){
+   const label=cue.kind==='mouth'?'后轮靠近库口横线':cue.kind==='wheel'?'后轮'+(cue.gap<0?'越线':cue.gap<.15?'贴线':'已离线'):
+    cue.gap<.25?'库角开口窄':cue.gap>.55?'库角开口宽':'看库角'
+   tip=dir(s)+'镜 · '+label+'。'+tip
+  }else if(gaps.every(g=>g.corner.z>=goal.box.z-goal.box.h/2)){
    const near=gaps[0].cm<gaps[1].cm?gaps[0]:gaps[1]
    const where=dir(near.side)+'后角'+(near.cm<0?'越线':'距线')+abs(near.cm)+'厘米'
    tip=(abs(gaps[0].cm-gaps[1].cm)<3?'两后角间距接近':where)+'。'+tip
@@ -514,8 +524,8 @@ function loop(now){
   }
  }
  if(dirty){
- let view=[pose.x,pose.z,pose.t,par,s,turn,rear,headYaw,outside,innerWidth,innerHeight].join()
- if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch,mirrorYaw,headYaw,outside);lastView=view}
+ let view=[pose.x,pose.z,pose.t,par,s,turn,rear,headYaw,outside,!!currentMirrorCue(),innerWidth,innerHeight].join()
+ if(view!==lastView){render(pose,turn,rear,guides,mirrorPitch,mirrorYaw,headYaw,outside,currentMirrorCue());lastView=view}
  mapDraw();info();dirty=false
  }
  requestAnimationFrame(loop)
@@ -1256,6 +1266,7 @@ function launch(id,side,watch=false){
  if([8,26,31,36,39,41,45,46].includes(id))environment="street"
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}
  if(id>=5||id===0||id===1){training=course(id,false,side);custom=training.items}
+ if(id===51)training.initialTurn=side*(Math.random()<.5?1:1.5)
  start()
  if(watch)demonstrate()
 }
