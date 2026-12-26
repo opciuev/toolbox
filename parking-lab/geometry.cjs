@@ -31,7 +31,15 @@ for(let i=0;i<9;i++){
  assert(inside(p,g))
 }
 console.log('6 orientations and 9 template routes passed')
-const {course,remaining,lessons}=moduleFor('courses.js')
+const {course,remaining,lessons,tailLessons}=moduleFor('courses.js')
+for(const [i,id] of tailLessons.entries())for(const side of [1,-1]){
+ const {items,path}=course(id,false,side),start=axle(items.find(o=>o.kind==='ego'))
+ assert.equal(Math.round(start.t*180/Math.PI),side*[10,25,40][i])
+ assert(start.x*side<0)
+ assert.deepEqual(path.map(n=>n.wheel),[-side*(i+1)*.5,side*0])
+ const aligned=advance(start,path[0].len,path[0].wheel)
+ assert(Math.abs(aligned.t)+Math.abs(aligned.x)<1e-8)
+}
 for(let id=6;id<lessons.length;id++){
  const {items,path}=course(id),goal=goalFor(items),hit=p=>impact(center(p),items.filter(solid))
  let p=axle(items.find(o=>o.kind==='ego'))
@@ -163,7 +171,7 @@ for(const id of [14,23,25,33,34,35,36,37,38]){
   assert(f.tip)
  }
 }
-assert.equal(new Set(sequence).size,32)
+assert.equal(new Set(sequence).size,35)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
 {
  const {parseSummary,legacyPoints}=moduleFor('review.js')
@@ -288,5 +296,5 @@ assert.equal(measure({x:0,z:10,t:0},[obj('wall',1.3,4,0,.2,24)])[0].direction,'å
   }
   assert(inside(anim.sample(anim.total).pose,goalFor(items)),'preview endpoint '+[id,s])
  }
- console.log('All 49 course previews and mirrored routes passed')
+ console.log('All '+lessons.length+' course previews and mirrored routes passed')
 }

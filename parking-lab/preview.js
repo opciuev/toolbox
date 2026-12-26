@@ -1,3 +1,5 @@
+import {tailLessons,tailLabel} from './courses'
+import {position} from './steering'
 import {demonstration} from './demo'
 import {axle,center,drawObject,world} from './lot'
 
@@ -28,7 +30,7 @@ export function previewRoute(items,path,id,side){
   const time=seconds<go?t-n.steeringTime*(go-seconds)/(go-from):t+n.travelTime*(seconds-go)/(end-go)
   return demo.sample(time)
  }
- return {bounds,total,sample}
+ return {bounds,total,sample,tail:tailLessons.includes(id)}
 }
 
 // Expand the static framing only when the vehicle swings outside the card.
@@ -61,7 +63,7 @@ export function previewPlayer(canvas,button,progress){
    c.fillStyle='#0b2032';c.fillRect(-.105,-.33,.21,.66);c.restore()
   }
   c.restore()
-  const label=elapsed>=route.total-1.15?'到位':f.gear===1?'倒车':'前进'
+  const label=route.tail&&elapsed<route.total-1.15?tailLabel(f.pose.t)+' · '+position(Math.round(f.turn*100)/100):elapsed>=route.total-1.15?'到位':f.gear===1?'倒车':'前进'
   if(button.textContent!==label)button.textContent=label
   progress.style.transform='scaleX('+Math.min(1,elapsed/(route.total-1.15))+')'
  }

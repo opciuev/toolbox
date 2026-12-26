@@ -4,7 +4,7 @@ import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
-import {lessons,course,remaining,sideText,alleyLessons} from './courses'
+import {lessons,course,remaining,sideText,tailLessons,tailLabel,alleyLessons} from './courses'
 import {homeScreen} from './home'
 import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
@@ -225,6 +225,10 @@ function advice(){
  }
  if(!n)return ['暂未找到可行路线','换挡调整或点撤回。'+err]
  const diff=n.wheel-turn,op=n.dir>0?'倒车':'前进',delta=n.len.toFixed(1)
+ if(tailLessons.includes(lessonId)&&n.dir===1&&n.wheel*e.t<0&&route[1]?.wheel===0&&route[1].dir===1&&(!speed||gear===1)){
+  const action=abs(diff)>.035?(speed?'先停，':'')+instruction(turn,n.wheel):n.len<.36?'准备松开':'保持方向，倒车'
+  return [action,'再倒约 '+delta+' 米。看两侧镜，车身与库线平行时停下回正。']
+ }
  if(abs(diff)>.035)return [(speed?'先停，':'')+instruction(turn,n.wheel),(turn&&n.wheel?'目标为'+position(n.wheel)+'。':'')+'然后'+op+'约 '+delta+' 米。'+(n.wheel&&n.dir>0?'看'+dir(n.wheel)+'镜，留意车尾。':'注意两侧间距。')]
  const next=route[1]
  if(speed&&n.dir!==gear)return ['先松开，再换挡',op+'约 '+delta+' 米，注意观察两侧。']
@@ -265,6 +269,10 @@ function info(){
   else if(state.startsWith('再直行'))tip=corner.look+'时，停稳后'+corner.hand+'打死。'
   else if(state.startsWith('到打'))tip=abs(turn-1.5*corner.sign)<.025?'保持打死，车身平行出口时停下回正。':state
   else if(state.startsWith('还差'))tip=state+'。平行时停下回正。'
+ }
+ if(tailLessons.includes(lessonId)&&(teach||demo)&&!mirrorOnly&&!stopped){
+  const e=offset(pose,goal),cm=Math.round(e.x*100)
+  tip=tailLabel(e.t)+' · '+(cm?'车身中心偏'+dir(cm)+abs(cm)+'厘米':'已居中')+'。'+tip
  }
  $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
  $('action').classList.toggle('crossTurn',/向[左右]打 [23](?:\.\d+)? 圈/.test(msg))

@@ -1,7 +1,7 @@
 import {previewPlayer,previewRoute,fitRoute} from './preview'
 import {tightLessons,pairedLesson} from './tight-parking'
 import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
-import {lessons,course,sideText,reversible,alleyLessons} from './courses'
+import {lessons,course,sideText,reversible,tailLessons,alleyLessons} from './courses'
 import {obj,drawObject,ordered} from './lot'
 const $=id=>document.getElementById(id)
 // Show the clear opening on the course card. Labels stay upright on rotated maps.
@@ -92,12 +92,17 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
   const [,name,description,difficulty]=lessons[id]
   const mirror=(t,i)=>sideText(t,i,side)
   $('courseTitle').textContent=mirror(name,id)
+  $('angles').hidden=!tailLessons.includes(id)
+  Array.from($('angles').children).forEach((button,i)=>{
+   button.setAttribute('aria-pressed',tailLessons[i]===id)
+   button.onclick=()=>pick(tailLessons[i])
+  })
   $('focus').textContent=mirror(description,id)
   $('difficulty').textContent=difficulty
   $('mirrorLot').hidden=!reversible(id)
   $('pairLesson').hidden=!tightLessons.includes(id)
   $('pairLesson').textContent=id%2?'同场地练出库 →':'同场地练入库 →'
-  $('mirrorLot').textContent=alleyLessons.includes(id)||tightLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
+  $('mirrorLot').textContent=tailLessons.includes(id)?mirror('换成朝左 ⇄',id):alleyLessons.includes(id)||tightLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
   $('breadcrumb').textContent=groups[group][0]+'　/　第 '+(groups[group][2].indexOf(id)+1)+' 课'
   const completed=passed()
   $('overall').textContent='主线 '+sequence.filter(k=>completed.has(k)).length+' / '+sequence.length

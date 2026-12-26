@@ -4,7 +4,13 @@ import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const alleyLessons=[10,22,42,39,40,11,41]
 export const flipTight=id=>tightLessons.includes(id)&&id<=46
-export const reversible=id=>id<=6||id===12||flipTight(id)||alleyLessons.includes(id)
+export const tailLessons=[49,50,51]
+const angles=[10,25,40]
+export function tailLabel(t){
+ const angle=Math.round(t*180/pi)
+ return angle?'车尾朝'+(angle>0?'右':'左')+Math.abs(angle)+'°':'车身平行'
+}
+export const reversible=id=>tailLessons.includes(id)||id<=6||id===12||flipTight(id)||alleyLessons.includes(id)
 export const sideText=(text,id,side)=>side<0&&reversible(id)?text.replace(/[左右]/g,v=>v==='左'?'右':'左'):text
 export const lessons=[
  ['侧方位','左侧花坛 · 窄路','右侧前后夹车。车尾切入时看左前角与花坛，反打时看右前角和前车。','窄路'],
@@ -55,12 +61,21 @@ export const lessons=[
  ['窄路停车','3.25 米通道 · 短位侧方','前后车只留 5.8 米，外侧是墙。倒车时既要让车头绕过前车，又不能让外侧车角扫墙。','高难'],
  ['窄路停车','前后被夹 · 侧方挪出','车头车尾各余 70 厘米。先看后车，再小幅前后挪动。车头能绕开前车后，仍要检查外侧墙。','高难'],
  ['靠墙停车','右墙左柱 · 留出开门位','右边是墙，左侧有柱子和邻车。模拟目标为左侧至少留 55 厘米，右侧至少留 18 厘米。','高难'],
- ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难']
+ ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难'],
+ ...angles.map((angle,i)=>['车尾调直','车尾朝右 '+angle+'°','本例从中线左边起倒，左打 '+(i+1)*.5+' 圈。看两侧镜，车身和库线平行时停下，回正直倒。','专项'])
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
- if(tightLessons.includes(id)){
+ if(tailLessons.includes(id)){
+  const i=tailLessons.indexOf(id),angle=angles[i]*pi/180,wheel=-(i+1)*.5
+  // Solve backwards so the axle reaches the centre line as the car straightens.
+  const length=angle/advance({x:0,z:0,t:0},1,-wheel).t
+  p=advance({x:0,z:2.5,t:0},-length,wheel)
+  path=[[wheel,length],[0,3.6]]
+  for(const x of [-2.5,2.5])items.push(obj('car',x,5))
+  wall(0,7.85,10,.2)
+ }else if(tightLessons.includes(id)){
   ({p,path}=tightParking(id,items))
  }else if(id>=2&&id<=4){
   p={x:0,z:6.6-8*Math.sin(a)-b*Math.cos(a)-1.75,t:0}
@@ -240,11 +255,11 @@ export function course(id,endWall=false,side=1){
  if(id===41){items.at(-1).w=2.4;items.at(-1).h=6}
  if(id===31){items.at(-1).w=2.8;items.at(-1).h=7}
  if([14,23,33,34,35,38].includes(id))items.at(-1).w=2.6
- if([5,6,12,25,33,35].includes(id)){items.at(-1).w=2.4;items.at(-1).h=5.3}
+ if([5,6,12,25,33,35,...tailLessons].includes(id)){items.at(-1).w=2.4;items.at(-1).h=5.3}
  if(id===23){items.at(-1).x=-.25;items.at(-1).side=.25}
  if(id===25)items.at(-1).unmarked=true
  if(id===0||id===1){items.at(-1).w=2.4;items.at(-1).h=6.6}
- if(side<0&&(id<=5||flipTight(id)||alleyLessons.includes(id))){
+ if(side<0&&(id<=5||tailLessons.includes(id)||flipTight(id)||alleyLessons.includes(id))){
   for(const o of items){o.x=-o.x;o.t=-o.t}
   path=path.map(([w,d])=>[-w,d])
  }
