@@ -36,7 +36,7 @@ const pw=require('playwright-core'),assert=require('node:assert/strict')
  await page.goto(link.href)
  assert.match(await page.innerText('#courseTitle'),/分两把入库/)
  await tap('path')
- assert.match(await page.innerText('#overall'),/主线 0 \/ 35/)
+ assert.match(await page.innerText('#overall'),/主线 0 \/ 38/)
  await page.getByRole('button',{name:'窄巷实战',exact:true}).tap()
  for(const id of [10,22,42,39,40,11,41]){
   await page.tap('#choices [data-id="'+id+'"]')

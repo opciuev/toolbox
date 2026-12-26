@@ -1,7 +1,7 @@
 import {previewPlayer,previewRoute,fitRoute} from './preview'
 import {tightLessons,pairedLesson} from './tight-parking'
 import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
-import {lessons,course,sideText,reversible,tailLessons,alleyLessons} from './courses'
+import {lessons,course,sideText,reversible,tailSteps,tailLessons,alleyLessons} from './courses'
 import {obj,drawObject,ordered} from './lot'
 const $=id=>document.getElementById(id)
 // Show the clear opening on the course card. Labels stay upright on rotated maps.
@@ -84,7 +84,7 @@ function diagram(canvas,id,side,items,animation){
 }
 export function homeScreen(launch,pause,free,archive,resetDemo){
  const home=$('home'),drive=$('driving')
- const preview=previewPlayer($('preview'),$('previewToggle'),$('previewProgress'))
+ const preview=previewPlayer($('preview'),$('previewToggle'),$('previewProgress'),$('tailSteps'))
  let groups=chapters,current=sequence[0],side=1,group=0
  const next=()=>sequence.find(i=>!passed().has(i))??sequence[0]
  function pick(id){
@@ -97,6 +97,16 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
    button.setAttribute('aria-pressed',tailLessons[i]===id)
    button.onclick=()=>pick(tailLessons[i])
   })
+  const {items,path}=course(id,false,side)
+  const steps=$('tailSteps')
+  steps.hidden=!tailLessons.includes(id)
+  $('focus').hidden=!steps.hidden
+  steps.replaceChildren()
+  if(!steps.hidden)for(const text of tailSteps(id,path)){
+   const row=document.createElement('li')
+   row.textContent=mirror(text,id)
+   steps.append(row)
+  }
   $('focus').textContent=mirror(description,id)
   $('difficulty').textContent=difficulty
   $('mirrorLot').hidden=!reversible(id)
@@ -131,7 +141,6 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
    }
    list.append(panel)
   })
-  const {items,path}=course(id,false,side)
   const animation=previewRoute(items,path,id,side)
   preview(animation,background=>diagram(background,id,side,items,animation))
  }

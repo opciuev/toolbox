@@ -1,8 +1,7 @@
-import {sideText,tailLessons} from './courses'
+import {sideText,tailLessons,tailSteps,course} from './courses'
 import {advance} from './planner'
 import {instruction} from './steering'
 const cues={
- ...Object.fromEntries(tailLessons.map(id=>[id,[id===51?'右后角贴线，先往前拉。车身与库线平行时停。':'右后角还有余量，慢倒。车身与库线平行时停。','方向盘回正，挂倒挡直倒，留意后墙。']])),
  43:['沿车道走，右镜找两车间的缺口。','左打死只摆一点，车头离墙还要有余量。','右打死倒，让车尾对着空位，盯左后角。','左打死往前拉一点，别让车头顶墙。','右打死再倒，检查两边车角。','向左前方拉正，两侧车身平行就停。','回正直倒，注意后墙。'],
  44:['先直出，前面是墙，别急着一把转完。','左打死短倒，盯左后角。','右打死前进，注意左前角外摆。','左打死倒一点，给车头留空间。','向右前方驶出，右后轮别切到邻车。','向左倒一点，车身与通道平行就停。','回正驶离，检查车尾。'],
  45:['直退，先看前车后角。','右打死倒入，盯左前角和外墙。','左打死倒，右后角别压上路沿。','右打死往前挪，注意前车。','左打死再倒，车尾靠近路沿就停。','右打死往前挪，检查右前角。','左打死慢退，车身与路沿平行就停。','回正往前挪，平衡前后间距。'],
@@ -27,6 +26,12 @@ const cues={
  38:['左后角贴柱，别继续直倒。向左前方拉正，观察两侧车角。','检查左镜，确认柱子旁有余量，再回正倒入。']
 }
 export function demonstration(initial,path,id,side){
+ let tips=cues[id]
+ if(tailLessons.includes(id)){
+  // A demonstration requested mid-drive may have a different recovery route.
+  const ref=course(id,false,side).path
+  if(ref.length===path.length&&ref.every((n,i)=>n.dir===path[i].dir&&n.wheel===path[i].wheel&&Math.abs(n.len-path[i].len)<.01))tips=tailSteps(id,path)
+ }
  let pose=initial,turn=0,total=0
  const segments=[]
  for(const n of [...path,{wheel:0,len:0,dir:path.at(-1).dir}]){
@@ -64,7 +69,7 @@ export function demonstration(initial,path,id,side){
   if(id===26)tip='前车后杠会逐渐被遮住。停下后核对间距，别把遮挡位置当作固定距离。'
   if(id===27)tip='右镜看立柱，后方看墙。停车后用测距核对最近障碍。'
   if(id===30||id===9||id===15)tip=['先直行，让后轮离开车位。','看右后轮与内侧间隙，留意左前角。','车身顺直后回正。'][index]||tip
-  if(cues[id]?.[index])tip=sideText(cues[id][index],id,side)
+  if(tips?.[index])tip=sideText(tips[index],id,side)
   if(done)tip='看左右间距和车身方向，停稳，方向盘回正。'
   const delta=n.wheel-n.turn
   const command=instruction(n.turn,n.wheel)

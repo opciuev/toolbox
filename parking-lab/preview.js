@@ -48,7 +48,7 @@ export function fitRoute(c,bounds){
  }
 }
 
-export function previewPlayer(canvas,button,progress){
+export function previewPlayer(canvas,button,progress,steps){
  const c=canvas.getContext('2d'),background=document.createElement('canvas')
  background.width=canvas.width;background.height=canvas.height
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -67,6 +67,10 @@ export function previewPlayer(canvas,button,progress){
   const op=f.gear===1?'倒车':'前进'
   let label=elapsed>=route.total-1.15?'到位':op
   if(route.bay){
+   for(let i=0;i<steps.children.length;i++){
+    const row=steps.children[i],active=i===Math.min(f.index,steps.children.length-1)
+    if(row.classList.contains('active')!==active)row.classList.toggle('active',active)
+   }
    for(const {corner,cm,side} of rearGaps(f.pose,route.bay)){
     const {x,y}=transform.transformPoint({x:corner.x,y:corner.z}),tx=canvas.width/2+side*405,ty=Math.min(y,420)
     const color=cm<10?'#ff997c':'#84eed2'
@@ -75,7 +79,7 @@ export function previewPlayer(canvas,button,progress){
     c.beginPath();c.arc(x,y,9,0,2*Math.PI);c.fill()
     c.fillStyle='#0b1b2b';c.beginPath();c.roundRect(tx-85,ty-30,170,60,14);c.fill()
     c.font='bold 34px sans-serif';c.textAlign='center';c.fillStyle=color
-    c.fillText(cm+' cm',tx,ty+12);c.restore()
+    c.fillText((cm<0?'越线 ':'')+Math.abs(cm)+' cm',tx,ty+12);c.restore()
    }
    if(label!=='到位')label=tailLabel(f.pose.t)+' · '+op+' · '+position(route.path[f.index]?.wheel??0)
   }
