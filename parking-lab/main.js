@@ -4,7 +4,7 @@ import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
-import {lessons,course,remaining,sideText,tailLessons,tailLabel,rearGaps,alleyLessons} from './courses'
+import {lessons,course,remaining,sideText,tailLessons,rearGaps,alleyLessons} from './courses'
 import {homeScreen} from './home'
 import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
@@ -74,8 +74,9 @@ function release(){
  if([...controls.values()].includes('go'))record(stopped?'刹停':'停车')
  steeringEvent=null
  controls.clear();aim=null;drag=null;document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'))}
-let previousLevel=null
+let previousLevel=null,showAdjustment=false
 function start(){
+ showAdjustment=false
  const random=tailLessons.includes(lessonId)
  if(random&&!mirrorOnly){
   previousLevel??=level
@@ -212,7 +213,7 @@ function advice(){
   if(abs(delta)<.035)return ['方向正确',turn?'继续倒车，车尾会向'+dir(turn)+'偏。':'车轮已回正。']
   return [drill.task,teach?instruction(turn,drill.target)+'。看盘心确认方向。':'自己判断方向和圈数。']
  }
- if(!teach&&!stopped){
+ if(!teach&&!showAdjustment&&!stopped){
   if(level==='risk')for(let i=1;i<=10;i++){
    const hit=collision(move(pose,gear*i*.08))
    if(hit)return ['接近障碍物','按当前方向约 '+(i*.08).toFixed(2)+' 米会'+hit]
@@ -235,7 +236,13 @@ function advice(){
  }
  if(!n)return ['暂未找到可行路线','换挡调整或点撤回。'+err]
  const diff=n.wheel-turn,op=n.dir>0?'倒车':'前进',delta=n.len.toFixed(1)
- if(tailLessons.includes(lessonId)&&n.dir!==gear)return [speed?'先松开，停稳':'挂'+(n.dir<0?'前进挡 D':'倒挡 R'),'停稳后换挡，再'+op+'约 '+delta+' 米。']
+ if(tailLessons.includes(lessonId)&&n.dir!==gear){
+  const hand=abs(diff)>.035?instruction(turn,n.wheel):'保持方向'
+  return [speed?'先松开，停稳':'挂'+(n.dir<0?'前进挡 D':'倒挡 R'),'停稳换挡，'+hand+'，'+op+'约 '+delta+' 米。']
+ }
+ if(tailLessons.includes(lessonId)&&!n.wheel&&n.dir<0&&route[1]?.dir===1){
+  return [abs(diff)>.035?'停稳，方向回正':'直行约 '+delta+' 米','往前拉，停稳后挂倒挡，再'+instruction(0,route[1].wheel)+'。']
+ }
  if(tailLessons.includes(lessonId)&&n.dir*n.wheel*e.t<0&&route[1]?.wheel===0&&route[1].dir===1&&gear===n.dir){
   const action=abs(diff)>.035?(speed?'先停，':'')+instruction(turn,n.wheel):n.len<.36?'准备松开':'保持方向，'+op
   return [action,op+'约 '+delta+' 米，平行就停，回正'+(n.dir<0?'换倒挡':'')+'。']
@@ -281,15 +288,22 @@ function info(){
   else if(state.startsWith('到打'))tip=abs(turn-1.5*corner.sign)<.025?'保持打死，车身平行出口时停下回正。':state
   else if(state.startsWith('还差'))tip=state+'。平行时停下回正。'
  }
- if(tailLessons.includes(lessonId)&&(teach||demo)&&!mirrorOnly&&!stopped){
+ if(tailLessons.includes(lessonId)&&(teach||showAdjustment||demo)&&!mirrorOnly&&!stopped){
   const gaps=rearGaps(pose,goal.box)
-  const gapText=gaps.every(g=>g.corner.z>=goal.box.z-goal.box.h/2)?
-   ' · 后角距线 '+gaps.map(g=>dir(g.side)+(g.cm<0?'越线':'')+abs(g.cm)).join(' / ')+' 厘米':''
-  tip=tailLabel(offset(pose,goal).t)+gapText+'。'+tip
+  if(gaps.every(g=>g.corner.z>=goal.box.z-goal.box.h/2)){
+   const near=gaps[0].cm<gaps[1].cm?gaps[0]:gaps[1]
+   const where=dir(near.side)+'后角'+(near.cm<0?'越线':'距线')+abs(near.cm)+'厘米'
+   tip=(abs(gaps[0].cm-gaps[1].cm)<3?'两后角间距接近':where)+'。'+tip
+  }
  }
- $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
- $('shuffle').hidden=!tailLessons.includes(lessonId)||!!demo
- if(!$('shuffle').hidden&&!stopped&&level==='none')msg=tip=''
+ $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach||showAdjustment?'实时提示':level==='risk'?'风险提醒':'独立练习'
+ const random=tailLessons.includes(lessonId)&&!demo
+ $('shuffle').hidden=!random||showAdjustment
+ if(random&&!mirrorOnly&&!teach){
+  const label=showAdjustment?'收起提示 ':'怎么调？ '
+  if($('guide').firstChild.textContent!==label)$('guide').firstChild.textContent=label
+  if(!showAdjustment&&!stopped&&level==='none')msg=tip=''
+ }
  $('action').classList.toggle('crossTurn',/向[左右]打 [23](?:\.\d+)? 圈/.test(msg))
  $('action').textContent=msg;$('hint').textContent=tip
  if(drill?.task&&msg==='方向正确'){
@@ -459,13 +473,19 @@ $('reverse').onclick=()=>{release();shiftGear(1);dirty=true}
 $('forward').onclick=()=>{release();shiftGear(-1);dirty=true}
 $('side').onclick=()=>{s=-s;start()}
 function changeLevel(value){
+ showAdjustment=false
  level=value;teach=value==='full';expected=null;route=null;dirty=true;invalidateAI()
  $('guide').firstChild.textContent=level==='risk'?'风险提醒 ':level==='none'?'独立练习 ':'实时提示 ';$('level').value=level;$('guide').classList.toggle('on',teach)
 }
-$('guide').onclick=()=>changeLevel(teach?'none':'full')
+$('guide').onclick=()=>{
+ if(tailLessons.includes(lessonId)&&!teach&&!mirrorOnly){
+  showAdjustment=!showAdjustment
+  expected=route=null;dirty=true
+ }else changeLevel(teach?'none':'full')
+}
 
 $('reset').onclick=start
-$('shuffle').onclick=()=>launch(49,Math.random()<.5?-1:1)
+$('shuffle').onclick=()=>launch(lessonId,Math.random()<.5?-1:1)
 $('zoom').onclick=()=>{
  if(!demo){release();speed=0}
  $('mapbox').classList.toggle('large')

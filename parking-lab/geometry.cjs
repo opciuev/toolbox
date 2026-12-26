@@ -38,9 +38,10 @@ for(const id of tailLessons)for(const side of [1,-1]){
   const {items,path}=course(id,false,side),goal=goalFor(items),blocks=items.filter(solid)
   let p=axle(items.find(o=>o.kind==='ego'))
   angles.add(p.t)
-  assert.equal(Math.sign(p.t),side)
+  assert.equal(Math.sign(p.t),id===50?-side:side)
   const bay=goal.box,mouth=bay.z-bay.h/2
-  assert(rearGaps(p,bay).every(g=>g.corner.z-mouth>1.2))
+  if(id===50)assert(rearGaps(p,bay).every(g=>g.corner.z<mouth))
+  else assert(rearGaps(p,bay).every(g=>g.corner.z-mouth>1.2))
   for(const n of path)for(let j=0;j<50;j++){
    assert(!impact(center(p),blocks))
    p=advance(p,n.dir*n.len/50,n.wheel)
@@ -180,7 +181,7 @@ for(const id of [14,23,25,33,34,35,36,37,38]){
   assert(f.tip)
  }
 }
-assert.equal(new Set(sequence).size,33)
+assert.equal(new Set(sequence).size,34)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
 {
  const {parseSummary,legacyPoints}=moduleFor('review.js')

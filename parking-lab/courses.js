@@ -4,7 +4,7 @@ import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const alleyLessons=[10,22,42,39,40,11,41]
 export const flipTight=id=>tightLessons.includes(id)&&id<=46
-export const tailLessons=[49]
+export const tailLessons=[50,49]
 // Vary depth and lateral offset while retaining a known recovery path.
 function randomRecovery(){
  const degrees=5+Math.random()*26,angle=degrees*pi/180
@@ -21,10 +21,6 @@ export function rearGaps(p,bay){
   const cm=Math.round((bay.w/2-side*(corner.x-bay.x))*100)
   return {corner,cm,side}
  })
-}
-export function tailLabel(t){
- const angle=Math.round(t*180/pi)
- return angle?'车尾朝'+(angle>0?'右':'左')+Math.abs(angle)+'°':'车身平行'
 }
 export const reversible=id=>tailLessons.includes(id)||id<=6||id===12||flipTight(id)||alleyLessons.includes(id)
 export const sideText=(text,id,side)=>side<0&&reversible(id)?text.replace(/[左右]/g,v=>v==='左'?'右':'左'):text
@@ -78,12 +74,21 @@ export const lessons=[
  ['窄路停车','前后被夹 · 侧方挪出','车头车尾各余 70 厘米。先看后车，再小幅前后挪动。车头能绕开前车后，仍要检查外侧墙。','高难'],
  ['靠墙停车','右墙左柱 · 留出开门位','右边是墙，左侧有柱子和邻车。模拟目标为左侧至少留 55 厘米，右侧至少留 18 厘米。','高难'],
  ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难'],
- ['半库调直','半库纠偏 · 随机练习','车尾已进库。自己看镜子，把车调直停好。','随机']
+ ['半库调直','半库纠偏 · 随机练习','车尾已经进库，自己看镜子调直。卡住时点「怎么调」看下一步。','随机'],
+ ['倒车入库','从库外倒入 · 随机练习','从通道开始，自己找打方向和回正的位置。倒到一半歪了，点「怎么调」。','随机']
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
- if(tailLessons.includes(id)){
+ if(id===50){
+  // Reverse the approach from a straightened car just inside the bay.
+  const angle=(62+28*Math.random())*pi/180,straight=.5+1.55*Math.random()
+  const alignedZ=3.38+.48*Math.random()
+  p=advance(advance({x:0,z:alignedZ,t:0},-4*angle,1.5),-straight,0)
+  path=[[0,straight],[1.5,4*angle],[0,6.1-alignedZ]]
+  for(const x of [-2.5,2.5])items.push(obj('car',x,5),obj('bay',x,5,0,2.4,5.3))
+  wall(0,-4.5,24,.2);wall(0,7.85,14,.2)
+ }else if(id===49){
   const {angle,wheel,z,pull}=randomRecovery()
   // Work backwards from a centred axle, including the initial pull-out if needed.
   const distance=-angle/advance({x:0,z:0,t:0},1,wheel).t
