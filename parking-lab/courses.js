@@ -4,23 +4,15 @@ import {advance,inside} from './planner'
 const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const alleyLessons=[10,22,42,39,40,11,41]
 export const flipTight=id=>tightLessons.includes(id)&&id<=46
-const drills=[
- [5,'微斜',-.5,3.65],
- [10,'有余量',-1,3.65],
- [10,'贴线',1,3.65],
- [15,'慢倒调直',-1.25,3.55],
- [20,'大角度',-1.5,3.32],
- [30,'先拉再倒',-1.5,3.25,1]
-]
-export const tailLessons=drills.map((_,i)=>49+i)
-export function tailSteps(id,path){
- const [,,wheel,,pull]=drills[tailLessons.indexOf(id)]
- const steps=[]
- if(pull)steps.push('右后角已越线。挂 D，回正前进 '+pull+' 米，右后角回到线内约 41 厘米时停。')
- const turn=wheel===-1.5?'左打死（1.5 圈）':(wheel>0?'右':'左')+'打 '+Math.abs(wheel)+' 圈'
- steps.push((wheel>0?'右后角贴线，挂 D，':'挂 R，')+turn+(wheel>0?'往前拉':'慢倒')+'约 '+path.at(-2).len.toFixed(1)+' 米。车身与库线平行（0°）就停。')
- steps.push('方向回正，'+(wheel>0?'换 R，':'')+'直倒约 '+path.at(-1).len.toFixed(1)+' 米，车身入框居中就停。')
- return steps
+export const tailLessons=[49]
+// Vary depth and lateral offset while retaining a known recovery path.
+function randomRecovery(){
+ const degrees=5+Math.random()*26,angle=degrees*pi/180
+ const forward=degrees<13&&Math.random()<.45
+ const wheel=forward?1:degrees<9?-.5:degrees<14?-1:degrees<18?-1.25:-1.5
+ const pull=degrees>20?4*Math.tan(angle/2)-.22+Math.random()*.17:0
+ const z=(degrees>17?3.16:3.45)+Math.random()*.22
+ return {angle,wheel,z,pull}
 }
 // Horizontal distance from each rear bumper corner to its bay line.
 export function rearGaps(p,bay){
@@ -86,13 +78,13 @@ export const lessons=[
  ['窄路停车','前后被夹 · 侧方挪出','车头车尾各余 70 厘米。先看后车，再小幅前后挪动。车头能绕开前车后，仍要检查外侧墙。','高难'],
  ['靠墙停车','右墙左柱 · 留出开门位','右边是墙，左侧有柱子和邻车。模拟目标为左侧至少留 55 厘米，右侧至少留 18 厘米。','高难'],
  ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难'],
- ...drills.map(([angle,label])=>['半库调直','半库朝右 '+angle+'° · '+label,'看后角与库线的距离，先判断能否继续倒。','专项'])
+ ['半库调直','半库纠偏 · 随机练习','车尾已进库。自己看镜子，把车调直停好。','随机']
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
  if(tailLessons.includes(id)){
-  const [degrees,,wheel,z,pull=0]=drills[tailLessons.indexOf(id)],angle=degrees*pi/180
+  const {angle,wheel,z,pull}=randomRecovery()
   // Work backwards from a centred axle, including the initial pull-out if needed.
   const distance=-angle/advance({x:0,z:0,t:0},1,wheel).t
   const alignedZ=z-pull*Math.cos(angle)+distance*Math.sin(angle)/angle

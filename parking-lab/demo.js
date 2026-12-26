@@ -1,4 +1,4 @@
-import {sideText,tailLessons,tailSteps,course} from './courses'
+import {sideText} from './courses'
 import {advance} from './planner'
 import {instruction} from './steering'
 const cues={
@@ -26,12 +26,7 @@ const cues={
  38:['左后角贴柱，别继续直倒。向左前方拉正，观察两侧车角。','检查左镜，确认柱子旁有余量，再回正倒入。']
 }
 export function demonstration(initial,path,id,side){
- let tips=cues[id]
- if(tailLessons.includes(id)){
-  // A demonstration requested mid-drive may have a different recovery route.
-  const ref=course(id,false,side).path
-  if(ref.length===path.length&&ref.every((n,i)=>n.dir===path[i].dir&&n.wheel===path[i].wheel&&Math.abs(n.len-path[i].len)<.01))tips=tailSteps(id,path)
- }
+ const tips=cues[id]
  let pose=initial,turn=0,total=0
  const segments=[]
  for(const n of [...path,{wheel:0,len:0,dir:path.at(-1).dir}]){

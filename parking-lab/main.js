@@ -74,7 +74,17 @@ function release(){
  if([...controls.values()].includes('go'))record(stopped?'刹停':'停车')
  steeringEvent=null
  controls.clear();aim=null;drag=null;document.querySelectorAll('.held').forEach(e=>e.classList.remove('held'))}
+let previousLevel=null
 function start(){
+ const random=tailLessons.includes(lessonId)
+ if(random&&!mirrorOnly){
+  previousLevel??=level
+  changeLevel('none')
+ }else if(!random&&previousLevel!==null){
+  if(mirrorOnly)prior.level=previousLevel
+  else changeLevel(previousLevel)
+  previousLevel=null
+ }
  faceFront()
  if(training)delete training.resume
  release();stopped='';turn=0;setGear(tailLessons.includes(lessonId)?1:training?.path[0].dir??1,true);history=[];speed=0
@@ -278,6 +288,8 @@ function info(){
   tip=tailLabel(offset(pose,goal).t)+gapText+'。'+tip
  }
  $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach?'实时提示':level==='risk'?'风险提醒':'独立练习'
+ $('shuffle').hidden=!tailLessons.includes(lessonId)||!!demo
+ if(!$('shuffle').hidden&&!stopped&&level==='none')msg=tip=''
  $('action').classList.toggle('crossTurn',/向[左右]打 [23](?:\.\d+)? 圈/.test(msg))
  $('action').textContent=msg;$('hint').textContent=tip
  if(drill?.task&&msg==='方向正确'){
@@ -453,6 +465,7 @@ function changeLevel(value){
 $('guide').onclick=()=>changeLevel(teach?'none':'full')
 
 $('reset').onclick=start
+$('shuffle').onclick=()=>launch(49,Math.random()<.5?-1:1)
 $('zoom').onclick=()=>{
  if(!demo){release();speed=0}
  $('mapbox').classList.toggle('large')

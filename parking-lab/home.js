@@ -1,7 +1,7 @@
 import {previewPlayer,previewRoute,fitRoute} from './preview'
 import {tightLessons,pairedLesson} from './tight-parking'
 import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
-import {lessons,course,sideText,reversible,tailSteps,tailLessons,alleyLessons} from './courses'
+import {lessons,course,sideText,reversible,tailLessons,alleyLessons} from './courses'
 import {obj,drawObject,ordered} from './lot'
 const $=id=>document.getElementById(id)
 // Show the clear opening on the course card. Labels stay upright on rotated maps.
@@ -84,7 +84,7 @@ function diagram(canvas,id,side,items,animation){
 }
 export function homeScreen(launch,pause,free,archive,resetDemo){
  const home=$('home'),drive=$('driving')
- const preview=previewPlayer($('preview'),$('previewToggle'),$('previewProgress'),$('tailSteps'))
+ const preview=previewPlayer($('preview'),$('previewToggle'),$('previewProgress'))
  let groups=chapters,current=sequence[0],side=1,group=0
  const next=()=>sequence.find(i=>!passed().has(i))??sequence[0]
  function pick(id){
@@ -92,27 +92,17 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
   const [,name,description,difficulty]=lessons[id]
   const mirror=(t,i)=>sideText(t,i,side)
   $('courseTitle').textContent=mirror(name,id)
-  $('angles').hidden=!tailLessons.includes(id)
-  Array.from($('angles').children).forEach((button,i)=>{
-   button.setAttribute('aria-pressed',tailLessons[i]===id)
-   button.onclick=()=>pick(tailLessons[i])
-  })
+  const random=tailLessons.includes(id)
   const {items,path}=course(id,false,side)
-  const steps=$('tailSteps')
-  steps.hidden=!tailLessons.includes(id)
-  $('focus').hidden=!steps.hidden
-  steps.replaceChildren()
-  if(!steps.hidden)for(const text of tailSteps(id,path)){
-   const row=document.createElement('li')
-   row.textContent=mirror(text,id)
-   steps.append(row)
-  }
+  $('preview').setAttribute('aria-label',random?'半库随机练习示意图':'课程路线动画')
+  $('watch').hidden=random
+  $('begin').firstChild.textContent=random?'随机练习 ':'自己练 '
   $('focus').textContent=mirror(description,id)
   $('difficulty').textContent=difficulty
-  $('mirrorLot').hidden=!reversible(id)
+  $('mirrorLot').hidden=random||!reversible(id)
   $('pairLesson').hidden=!tightLessons.includes(id)
   $('pairLesson').textContent=id%2?'同场地练出库 →':'同场地练入库 →'
-  $('mirrorLot').textContent=tailLessons.includes(id)?mirror('换成朝左 ⇄',id):alleyLessons.includes(id)||tightLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
+  $('mirrorLot').textContent=alleyLessons.includes(id)||tightLessons.includes(id)?(side>0?'左右互换 ⇄':'恢复原向 ⇄'):mirror('右侧入位 ⇄',id)
   $('breadcrumb').textContent=groups[group][0]+'　/　第 '+(groups[group][2].indexOf(id)+1)+' 课'
   const completed=passed()
   $('overall').textContent='主线 '+sequence.filter(k=>completed.has(k)).length+' / '+sequence.length
@@ -141,7 +131,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
    }
    list.append(panel)
   })
-  const animation=previewRoute(items,path,id,side)
+  const animation=random?null:previewRoute(items,path,id,side)
   preview(animation,background=>diagram(background,id,side,items,animation))
  }
  function browse(set,id=set[0][2][0]){
@@ -183,7 +173,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  for(const k of ['classes','free'])$(k).onclick=()=>space(k)
  for(const k of ['watch','begin'])$(k).onclick=()=>{
   enter((k==='watch'?'示范 · ':'')+$('courseTitle').textContent)
-  launch(current,side,k==='watch')
+  launch(current,tailLessons.includes(current)?(Math.random()<.5?-1:1):side,k==='watch')
  }
  for(const k of ['createLot','driveFree','bay','parallel'])$(k).onclick=()=>{
   const classic=['bay','parallel'].includes(k)
@@ -192,8 +182,11 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  }
  $('archive').onclick=archive
  if(location.hash==='#drive')window.history.replaceState(null,'',location.pathname+location.search)
- const requested=new URLSearchParams(location.search).get('lesson')
+ const params=new URLSearchParams(location.search)
+ const raw=params.get('lesson')
+ const requested=/^5[0-4]$/.test(raw)?'49':raw
  const initial=chapters.flatMap(row=>row[2]).find(id=>String(id)===requested)
  diagram($('freeArt'),-1,1);browse(chapters,initial??next());$('boot').remove()
+ if(tailLessons.includes(initial)&&params.get('practice')==='1')queueMicrotask(()=>$('begin').click())
  return enter
 }

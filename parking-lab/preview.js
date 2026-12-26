@@ -1,5 +1,3 @@
-import {tailLessons,tailLabel,rearGaps} from './courses'
-import {position} from './steering'
 import {demonstration} from './demo'
 import {axle,center,drawObject,world} from './lot'
 
@@ -8,12 +6,11 @@ import {axle,center,drawObject,world} from './lot'
 export function previewRoute(items,path,id,side){
  const initial=axle(items.find(o=>o.kind==='ego'))
  const demo=demonstration(initial,path,id,side)
- const bay=tailLessons.includes(id)?items.find(o=>o.target):null
  const bounds=[]
  let total=0
  const moves=demo.segments.slice(0,-1).map((n,i)=>{
-  const pause=bay?(i===0?1.6:.9):i===0?.45:n.dir!==path[i-1].dir?.48:.24
-  const duration=Math.max(bay?1.8:.55,n.travelTime*(bay?.85:.45))
+  const pause=i===0?.45:n.dir!==path[i-1].dir?.48:.24
+  const duration=Math.max(.55,n.travelTime*.45)
   const from=total,go=from+pause,end=go+duration
   total=end
   const t=n.start+.9+n.steeringTime
@@ -31,7 +28,7 @@ export function previewRoute(items,path,id,side){
   const time=seconds<go?t-n.steeringTime*(go-seconds)/(go-from):t+n.travelTime*(seconds-go)/(end-go)
   return demo.sample(time)
  }
- return {bounds,total,sample,bay,path}
+ return {bounds,total,sample}
 }
 
 // Expand the static framing only when the vehicle swings outside the card.
@@ -48,7 +45,7 @@ export function fitRoute(c,bounds){
  }
 }
 
-export function previewPlayer(canvas,button,progress,steps){
+export function previewPlayer(canvas,button,progress){
  const c=canvas.getContext('2d'),background=document.createElement('canvas')
  background.width=canvas.width;background.height=canvas.height
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -65,24 +62,7 @@ export function previewPlayer(canvas,button,progress,steps){
   }
   c.restore()
   const op=f.gear===1?'倒车':'前进'
-  let label=elapsed>=route.total-1.15?'到位':op
-  if(route.bay){
-   for(let i=0;i<steps.children.length;i++){
-    const row=steps.children[i],active=i===Math.min(f.index,steps.children.length-1)
-    if(row.classList.contains('active')!==active)row.classList.toggle('active',active)
-   }
-   for(const {corner,cm,side} of rearGaps(f.pose,route.bay)){
-    const {x,y}=transform.transformPoint({x:corner.x,y:corner.z}),tx=canvas.width/2+side*405,ty=Math.min(y,420)
-    const color=cm<10?'#ff997c':'#84eed2'
-    c.save();c.strokeStyle=c.fillStyle=color;c.lineWidth=4
-    c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke()
-    c.beginPath();c.arc(x,y,9,0,2*Math.PI);c.fill()
-    c.fillStyle='#0b1b2b';c.beginPath();c.roundRect(tx-85,ty-30,170,60,14);c.fill()
-    c.font='bold 34px sans-serif';c.textAlign='center';c.fillStyle=color
-    c.fillText((cm<0?'越线 ':'')+Math.abs(cm)+' cm',tx,ty+12);c.restore()
-   }
-   if(label!=='到位')label=tailLabel(f.pose.t)+' · '+op+' · '+position(route.path[f.index]?.wheel??0)
-  }
+  const label=elapsed>=route.total-1.15?'到位':op
   if(button.textContent!==label)button.textContent=label
   progress.style.transform='scaleX('+Math.min(1,elapsed/(route.total-1.15))+')'
  }
@@ -100,13 +80,16 @@ export function previewPlayer(canvas,button,progress,steps){
   button.classList.toggle('paused',paused)
   if(route&&visible&&!paused&&!document.hidden)frame=requestAnimationFrame(tick)
  }
- button.onclick=canvas.onclick=()=>{paused=!paused;sync()}
+ button.onclick=canvas.onclick=()=>{if(route){paused=!paused;sync()}}
  reduced.addEventListener('change',()=>{paused=reduced.matches;sync()})
  document.addEventListener('visibilitychange',sync)
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(canvas)
  return (animation,draw)=>{
   route=animation;elapsed=0
   transform=draw(background)
-  paint();sync()
+  button.hidden=progress.hidden=!route
+  if(route)paint()
+  else c.drawImage(background,0,0)
+  sync()
  }
 }
