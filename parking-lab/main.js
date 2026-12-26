@@ -4,11 +4,11 @@ import {createChat} from './coach-chat'
 import {atLock,amount,position,instruction,wheelColor,wheelArcPercent} from './steering'
 import {complete,passed,sequence} from './curriculum'
 import {demonstration,cornerPaths,forecast} from './demo'
-import {lessons,course,remaining,sideText,tailLessons,mirrorCue,rearGaps,alleyLessons} from './courses'
+import {lessons,course,remaining,sideText,randomLessons,tailLessons,mirrorCue,rearGaps,alleyLessons} from './courses'
 import {homeScreen} from './home'
 import {analyse,askCoach,measure,evidence,describeStep,legacyPoints} from './review'
 import {editor,sample} from './editor'
-import {names,obj,preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
+import {names,doorClear,drawDoor,obj,preset,goalFor,center,axle,edges,impact,solid,ordered,drawObject,local,world,overlaps} from './lot'
 import {advance,offset,inside,plan,fitsBox} from './planner'
 import {createScene} from './scene'
 let scene,flat=false
@@ -77,7 +77,7 @@ function release(){
 let previousLevel=null,showAdjustment=false
 function start(){
  showAdjustment=false
- const random=tailLessons.includes(lessonId)
+ const random=randomLessons.includes(lessonId)
  if(random&&!mirrorOnly){
   previousLevel??=level
   changeLevel('none')
@@ -306,13 +306,22 @@ function info(){
    tip=(abs(gaps[0].cm-gaps[1].cm)<3?'两后角间距接近':where)+'。'+tip
   }
  }
+ if(goal?.doorBlocks&&!mirrorOnly&&!stopped){
+  const car=center(pose),parked=fitsBox(car,goal.box)
+  const clear=doorClear(car,goal.doorBlocks)
+  if(!teach&&!showAdjustment){
+   msg=parked?(clear?'左前门可打开':'左前门被挡'):'斜停开门'
+   tip=parked&&abs(turn)>.03?'方向盘回正':''
+  }else if(!clear&&parked)tip='左前门会碰墙。'+tip
+  else if(!parked&&route?.length)tip='车尾靠左，车头给左门让位。'+tip
+ }
  $('step').textContent=demo?'教练示范':stopped?'已刹停':drill?'专项练习':teach||showAdjustment?'实时提示':level==='risk'?'风险提醒':'独立练习'
- const random=tailLessons.includes(lessonId)&&!demo
+ const random=randomLessons.includes(lessonId)&&!demo
  $('shuffle').hidden=!random||showAdjustment
  if(random&&!mirrorOnly&&!teach){
   const label=showAdjustment?'收起提示 ':'怎么调？ '
   if($('guide').firstChild.textContent!==label)$('guide').firstChild.textContent=label
-  if(!showAdjustment&&!stopped&&level==='none')msg=tip=''
+  if(!showAdjustment&&!stopped&&level==='none'&&!goal?.doorBlocks)msg=tip=''
  }
  $('action').classList.toggle('crossTurn',/向[左右]打 [23](?:\.\d+)? 圈/.test(msg))
  $('action').textContent=msg;$('hint').textContent=tip
@@ -384,7 +393,7 @@ function mapDraw(){
  const closeup=preview&&!wholeLot
  const large=!closeup&&(expanded||[13,16].includes(lessonId))
  const X=closeup?pose.x:large?0:(pose.x+g.x)/2,Z=closeup?pose.z:large?4:par&&!custom?5.2:(pose.z+g.z)/2
- const scale=closeup?Math.min(w,h)/20:large?Math.min(w/30,h/26):Math.min(w/Math.max(16,abs(pose.x-g.x)+9),h/Math.max(par&&!custom?Math.max(19,2*abs(pose.z-Z)+7):13,abs(pose.z-g.z)+8))
+ const scale=g.doorBlocks&&!expanded?Math.min(w/9,h/(8+abs(pose.z-g.z))):closeup?Math.min(w,h)/20:large?Math.min(w/30,h/26):Math.min(w/Math.max(16,abs(pose.x-g.x)+9),h/Math.max(par&&!custom?Math.max(19,2*abs(pose.z-Z)+7):13,abs(pose.z-g.z)+8))
  scaleInfo={X,Z,scale,w,h}
  c.translate(w/2,h/2);c.scale(scale,scale);c.translate(-X,-Z)
  c.lineWidth=.08;c.strokeStyle='#b6974d';c.strokeRect(-14,-8,28,24)
@@ -394,6 +403,7 @@ function mapDraw(){
   cornerPaths(c,n.pose,n,scale)
  }
  drawObject(c,center(pose),scale)
+ if(goal?.doorBlocks)drawDoor(c,center(pose),goal.doorBlocks)
  if(corner&&(demo||teach)&&!mirrorOnly)drawLandmark(c,corner,pose,scale)
  if(!guides||demo)return
  const front=world(center(pose),0,-1.6)
@@ -488,7 +498,7 @@ function changeLevel(value){
  $('guide').firstChild.textContent=level==='risk'?'风险提醒 ':level==='none'?'独立练习 ':'实时提示 ';$('level').value=level;$('guide').classList.toggle('on',teach)
 }
 $('guide').onclick=()=>{
- if(tailLessons.includes(lessonId)&&!teach&&!mirrorOnly){
+ if(randomLessons.includes(lessonId)&&!teach&&!mirrorOnly){
   showAdjustment=!showAdjustment
   expected=route=null;dirty=true
  }else changeLevel(teach?'none':'full')
@@ -611,6 +621,7 @@ function chatSnapshot(){
  const current=[$('driveTitle').textContent,demo?'示范暂停':'练习暂停',gear===1?'R 倒挡':'D 前进',position(turn)].join(' · ')
  const data={当前:current,本地提示:$('action').textContent,观察要点:$('hint').textContent,视角:flat?'俯视':outside?'车外':'驾驶位',倒车影像:rear}
  if(mirrorOnly)return {...data,盲练:true}
+ if(goal?.doorBlocks)data.停车目标={要求:'允许斜停，车身在黄线内，避开墙柱，方向盘回正，左前门能开到45度。斜虚线仅为参考。',左前门能打开:doorClear(center(pose),goal.doorBlocks)}
  data.直角弯示范=cornerFacts(corner,pose)
  data.当前建议路线=routeFacts(items,pose,(demo?demo.frame.remaining:goal?findRoute(pose,650):[])?.slice(0,3))
  if(goal){
@@ -930,7 +941,9 @@ function review(key=null){
  const focus=!example&&clip&&+slider.value>=clip.first&&+slider.value<=clip.last
  const shown=example?replayCorner[example]:f.pose,car=center(shown)
  let scale=Math.min(w/30,h/26),cx=0,cz=4
- if(replayCorner){
+ if(items.some(o=>o.driverDoor)){
+  scale=Math.min(w/10,h/11);cz=3.3
+ }else if(replayCorner){
   scale=Math.min(w/16,h/12);cx=0;cz=example?3.9:Math.max(3.9,car.z-3)
  }else if(focus){
   const goal=items.find(o=>o.target)||car
@@ -964,6 +977,7 @@ function review(key=null){
   c.stroke();c.restore()
  }
  drawObject(c,car,scale)
+ if(items.some(o=>o.driverDoor))drawDoor(c,car,items.filter(solid))
  if(replayCorner)drawLandmark(c,replayCorner,shown,scale)
  if(focus){
   c.save();c.translate(car.x,car.z);c.rotate(-car.t)
@@ -1064,7 +1078,7 @@ function finishRun(){
  const metrics=analyse(frames,items,goal,findRoute,drill?.task?drill:null)
  const name=lessonId!==null?sideText(lessons[lessonId][1],lessonId,s):drill?'专项练习':custom?'自由练习':scenes[+par][mode]
  detail+=' '+metrics.extra+' '+answer+(previous.length?' 砖红色为上次轨迹。':'')
- if(goal&&!drill?.task&&Math.abs(offset(pose,goal).t)<.35&&Math.abs(offset(pose,goal).z)<2.6){
+ if(goal&&!goal.doorBlocks&&!drill?.task&&Math.abs(offset(pose,goal).t)<.35&&Math.abs(offset(pose,goal).z)<2.6){
   const e=offset(pose,goal)
   if(Math.abs(e.t)>.055)detail+=' 先调直。车头偏'+dir(-e.t)+'，停车观察两侧，确认有空间后小幅修正。'
   else if(Math.abs(e.x)>.26)detail+=' 车身已平行，整体偏'+dir(e.x)+'。可练向'+dir(-e.x)+'平移。'
@@ -1077,6 +1091,11 @@ function finishRun(){
  if(lessonId===23&&Math.abs(offset(pose,goal).z)<1){
   const neighbor=items.find(o=>o.kind==='car'&&o.x<0)
   detail+=' 驾驶侧邻车最近间隙 '+Math.round(measure(pose,[neighbor])[0].gap*100)+' 厘米。'
+ }
+ if(goal?.doorBlocks){
+  const clear=doorClear(me,goal.doorBlocks)
+  if(!stopped&&fitsBox(me,goal.box))result=!clear?'驾驶门被挡':!inside(pose,goal)?'需调整停车位置':abs(turn)>.03?'请回正方向盘':'停车成功'
+  detail='允许斜停。左前门'+(clear?'可开到 45°。':'打开到 45° 前会碰到障碍。')+'车位左、右、前、后余量（厘米） '+edges(me,goal.box).map(v=>Math.round(v*100)).join(' / ')+'。'
  }
  const success=lessonId!==null&&goal&&!stopped&&arrived()&&Number(metrics.distance)>.02
  if(success)complete(lessonId)
@@ -1254,6 +1273,7 @@ $('take').onclick=()=>leaveDemo(true)
 $('own').onclick=()=>leaveDemo(false)
 $('demoHome').onclick=()=>$('homeBtn').click()
 function launch(id,side,watch=false){
+ if(id===52)side=1
  practiceMode($("blindHome").checked)
  s=side
  par=id<5;mode=par?3:2
@@ -1261,7 +1281,7 @@ function launch(id,side,watch=false){
  environment=par?'street':'lot'
  $('scenario').replaceChildren(...scenes[+par].map((name,i)=>new Option(name,i)))
  lessonId=id
- if([14,15,20,24,30,34,35,38,47,48].includes(id))environment='garage'
+ if([14,15,20,24,30,34,35,38,47,48,52].includes(id))environment='garage'
  if(id===13||id===16||id===21)environment=({13:'ramp',16:'roof',21:'hill'})[id]
  if([8,26,31,36,39,41,45,46].includes(id))environment="street"
  if(id<5){mode=[4,3,1,0,2][id];$('scenario').value=mode}

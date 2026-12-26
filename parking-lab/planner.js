@@ -1,4 +1,4 @@
-import {local,center,edges} from './lot'
+import {local,center,edges,doorClear,impact} from './lot'
 // A pose is the rear axle. Positive travel reverses, positive steering turns right.
 export function advance(p,d,wheel){
  const k=Math.tan(wheel/1.5*Math.atan(2.7/4))/2.7,t=p.t+d*k
@@ -14,6 +14,10 @@ export function fitsBox(car,box){
 }
 export function inside(p,g){
  const e=offset(p,g)
+ if(g.doorBlocks){
+  const car=center(p)
+  return Math.abs(e.t)<Math.PI/2&&fitsBox(car,g.box)&&!impact(car,g.doorBlocks)&&doorClear(car,g.doorBlocks)
+ }
  return Math.abs(e.x)<.26&&Math.abs(e.z)<(g.par?.24:.22)&&Math.abs(e.t)<.055&&(!g.box||fitsBox(center(p),g.box))
 }
 const abs=Math.abs

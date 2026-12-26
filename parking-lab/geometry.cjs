@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict')
 const build=require('esbuild')
 function moduleFor(name){return new Function('module',build.buildSync({entryPoints:[name],bundle:true,write:false,format:'cjs'}).outputFiles[0].text+';return module.exports')({})}
-const {obj,world,local,edges,overlaps,impact,center,axle,goalFor,solid}=moduleFor('lot.js')
+const {doorClear,obj,world,local,edges,overlaps,impact,center,axle,goalFor,solid}=moduleFor('lot.js')
 const {inside,advance,plan}=moduleFor('planner.js')
 const {sample}=moduleFor('editor.js')
 for(const angle of [0,45,90,180,-45,-90]){
@@ -186,7 +186,7 @@ for(const id of [14,23,25,33,34,35,36,37,38]){
   assert(f.tip)
  }
 }
-assert.equal(new Set(sequence).size,35)
+assert.equal(new Set(sequence).size,36)
 console.log('Practical courses: constraints, clearances and straight shortcuts passed')
 {
  const {parseSummary,legacyPoints}=moduleFor('review.js')
@@ -312,4 +312,28 @@ assert.equal(measure({x:0,z:10,t:0},[obj('wall',1.3,4,0,.2,24)])[0].direction,'å
   assert(inside(anim.sample(anim.total).pose,goalFor(items)),'preview endpoint '+[id,s])
  }
  console.log('All '+lessons.length+' course previews and mirrored routes passed')
+}
+
+{
+ const {items}=course(52),goal=goalFor(items),blocks=goal.doorBlocks
+ const straight=obj('ego',0,5),angled=obj('ego',.19,5,-.105)
+ assert(!impact(straight,blocks)&&!doorClear(straight,blocks))
+ assert(!inside(axle(straight),goal))
+ assert(inside(axle(angled),goal))
+ const grade=car=>analyse([{pose:axle(items.find(o=>o.kind==='ego'))},{pose:axle(car),turn:0}],items,goal,()=>[]).score
+ assert.equal(grade(angled),100)
+ assert(grade(straight)<100)
+ assert(!inside(axle(obj('ego',.5,5,-.105)),goal))
+ // A thin obstacle in the middle of the sweep must block the door.
+ assert(!doorClear(straight,[obj('pillar',-1.28,4.47,0,.08,.08)]))
+ for(let i=0;i<150;i++){
+  const {items,path}=course(52),g=goalFor(items)
+  let p=axle(items.find(o=>o.kind==='ego'))
+  for(const n of path)for(let j=0;j<80;j++){
+   p=advance(p,n.dir*n.len/80,n.wheel)
+   assert(!impact(center(p),g.doorBlocks))
+  }
+  assert(inside(p,g))
+ }
+ console.log('Driver door sweep, alternate diagonal finish and random routes passed')
 }

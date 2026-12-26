@@ -52,10 +52,31 @@ export function preset(pose,par,s,cars,cones,walls,slots,target,g){
  for(const x of par?[g.x]:slots)list.push({...obj('bay',x,target[1],0,target[2],target[3]),target:x===g.x,shift:x===g.x?g.z-target[1]:0})
  return list
 }
+// Left front door: a 1.15 m panel pivoting at the front of the driver's seat.
+// Sample the full sweep, not just the final angle. Padding covers the arc step.
+const doorLength=1.15,doorAngle=Math.PI/4
+function hinge(car){return world(car,-.9,-1.45)}
+export function doorClear(car,blocks){
+ const pivot=hinge(car)
+ for(let i=0;i<=45;i++){
+  const t=car.t-i*doorAngle/45
+  const mid=world({...pivot,t},0,doorLength/2)
+  const panel=obj('door',mid.x,mid.z,t,.08,doorLength+.02)
+  if(blocks.some(o=>overlaps(panel,o)))return false
+ }
+ return true
+}
+export function drawDoor(c,car,blocks){
+ const pivot=hinge(car),ok=doorClear(car,blocks)
+ c.save();c.translate(pivot.x,pivot.z);c.rotate(-car.t)
+ c.beginPath();c.moveTo(0,0);c.arc(0,0,doorLength,Math.PI/2,Math.PI/2+doorAngle);c.closePath()
+ c.fillStyle=ok?'#46ef9fa6':'#ff593eba';c.fill()
+ c.setLineDash([]);c.strokeStyle=ok?'#70ffb6':'#ff634d';c.lineWidth=.065;c.stroke();c.restore()
+}
 export function goalFor(items){
  const o=items.find(o=>o.kind==='bay'&&o.target)
  if(!o)return null
- return {...world(o,o.side||0,o.shift||0),t:o.t,par:o.parallel||o.h>6,box:o}
+ return {...world(o,o.side||0,o.shift||0),t:o.t+(o.tilt||0),par:o.parallel||o.h>6,box:o,doorBlocks:o.driverDoor?items.filter(solid):undefined}
 }
 export function drawObject(c,o,scale,selected=false){
  const {kind,x,z,w,h,t}=o
@@ -66,6 +87,7 @@ export function drawObject(c,o,scale,selected=false){
   if(o.target)rect(0,0,w,h,'#246c64')
   c.strokeStyle=o.target?'#ffce54':'#9daebf';c.strokeRect(-w/2,-h/2,w,h)
   if(o.target){
+   if(o.tilt){c.translate(o.side||0,o.shift||0);c.rotate(-o.tilt);c.translate(-(o.side||0),-(o.shift||0))}
    c.strokeStyle='#bbfff0';c.setLineDash([.24,.13]);c.strokeRect((o.side||0)-.9,(o.shift||0)-2.2,1.8,4.4);c.setLineDash([])
    c.fillStyle='#e4fffa';c.font='bold .64px system-ui';c.textAlign='center';c.fillText('▲',o.side||0,(o.shift||0)-1.15)
   }

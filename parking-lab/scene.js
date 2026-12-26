@@ -261,8 +261,10 @@ function layout(items,env="lot",side=1){
     shape(s*w/2,.016,0,.085,.018,h,o.target?yellow:white)
     shape(0,.016,s*h/2,w,.018,.085,o.target?yellow:white)
     if(o.target){
+     const start=parts.length
      for(let k=-2;k<=2;k++)shape((o.side||0)+s*.9,.03,(o.shift||0)+k*.89,.045,.01,.45,white)
      shape(o.side||0,.03,(o.shift||0)+s*2.2,1.8,.01,.045,white)
+     if(o.tilt)for(let i=start;i<parts.length;i++)parts[i].translate(-o.side,0,0).rotateY(o.tilt).translate(o.side,0,0)
     }
    }
   }

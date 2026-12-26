@@ -433,3 +433,5 @@ body.immersive:not(.flat) main #coach{top:46px;max-height:calc(29% - 49px)}
 #coach #shuffle{padding:6px 12px;color:#84eed2;background:#1c4241;border-radius:8px;font-weight:bold}
 #coach #action:empty{display:none}
 #home #mirrorDrill{color:var(--mint);background:#1e4140;padding:9px 12px;margin-bottom:10px;border-radius:9px}
+#report .aiNotes small{position:static;display:block;padding:4px 0;background:none}
+#coach:has(#shuffle:not([hidden])) #action:not(:empty){min-width:9em}

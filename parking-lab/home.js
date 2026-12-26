@@ -1,7 +1,7 @@
 import {previewPlayer,previewRoute,fitRoute} from './preview'
 import {tightLessons,pairedLesson} from './tight-parking'
 import {catalog as chapters,questions,places,sequence,passed} from './curriculum'
-import {lessons,course,sideText,reversible,tailLessons,alleyLessons} from './courses'
+import {lessons,course,sideText,reversible,randomLessons,tailLessons,alleyLessons} from './courses'
 import {obj,drawObject,ordered} from './lot'
 const $=id=>document.getElementById(id)
 // Show the clear opening on the course card. Labels stay upright on rotated maps.
@@ -92,7 +92,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
   const [,name,description,difficulty]=lessons[id]
   const mirror=(t,i)=>sideText(t,i,side)
   $('courseTitle').textContent=mirror(name,id)
-  const random=tailLessons.includes(id)
+  const random=randomLessons.includes(id)
   const {items,path}=course(id,false,side)
   $('preview').setAttribute('aria-label',random?'随机练习示意图':'课程路线动画')
   $('watch').hidden=random
@@ -170,7 +170,7 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  $('places').onclick=()=>browse(places)
  $('nextLesson').onclick=()=>{space('classes');browse(chapters,next());back()}
  $('mirrorDrill').onclick=()=>browse(chapters,51)
- $('pairLesson').onclick=()=>browse(chapters,tailLessons.includes(current)?tailLessons.find(i=>i!==current):pairedLesson(current))
+ $('pairLesson').onclick=()=>browse(chapters,randomLessons.includes(current)?tailLessons.find(i=>i!==current):pairedLesson(current))
  $('mirrorLot').onclick=()=>{side*=-1;pick(current)}
  for(const k of ['classes','free'])$(k).onclick=()=>space(k)
  for(const k of ['watch','begin'])$(k).onclick=()=>{
@@ -186,9 +186,9 @@ export function homeScreen(launch,pause,free,archive,resetDemo){
  if(location.hash==='#drive')window.history.replaceState(null,'',location.pathname+location.search)
  const params=new URLSearchParams(location.search)
  const raw=params.get('lesson')
- const requested=/^5[2-4]$/.test(raw)?'49':raw
+ const requested=/^5[3-4]$/.test(raw)?'49':raw
  const initial=chapters.flatMap(row=>row[2]).find(id=>String(id)===requested)
  diagram($('freeArt'),-1,1);browse(chapters,initial??next());$('boot').remove()
- if(tailLessons.includes(initial)&&params.get('practice')==='1')queueMicrotask(()=>$('begin').click())
+ if(randomLessons.includes(initial)&&params.get('practice')==='1')queueMicrotask(()=>$('begin').click())
  return enter
 }

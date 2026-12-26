@@ -5,6 +5,7 @@ const pi=Math.PI,a=40*pi/180,b=(3.25-8*(1-Math.cos(a)))/Math.sin(a)
 export const alleyLessons=[10,22,42,39,40,11,41]
 export const flipTight=id=>tightLessons.includes(id)&&id<=46
 export const tailLessons=[50,49,51]
+export const randomLessons=[...tailLessons,52]
 // The entrance corner is measured across the car axis until the rear axle
 // reaches the mouth. Then compare the tyre edge with the actual side line.
 const tyreEdge=.89,tyreCentre=.76
@@ -112,12 +113,22 @@ export const lessons=[
  ['靠墙停车','贴墙出库 · 绕柱转弯','右边贴墙，左前方有柱子。先直行让车尾离开角落，再分段转出，注意车头对面的墙。','高难'],
  ['半库调直','半库纠偏 · 随机练习','车尾已经进库，自己看镜子调直。卡住时点「怎么调」看下一步。','随机'],
  ['倒车入库','从库外倒入 · 随机练习','从通道开始，自己找打方向和回正的位置。倒到一半歪了，点「怎么调」。','随机'],
- ['后视镜','看库角和后轮 · 随机练习','点后视镜放大，看库角开口宽窄、后轮离侧线或库口横线多远。「两指」只作目测参照，调镜和画面大小都会影响观感。','随机']
+ ['后视镜','看库角和后轮 · 随机练习','点后视镜放大，看库角开口宽窄、后轮离侧线或库口横线多远。「两指」只作目测参照，调镜和画面大小都会影响观感。','随机'],
+ ['开门空间','斜停给车门留空间','左边是墙，右后有柱。整车停进黄线内，回正方向盘，给左前门留出 45° 开门空间。虚线是参考，绿色扇形表示能开，红色表示受阻。','随机']
 ]
 export function course(id,endWall=false,side=1){
  const items=[],wall=(x,z,w,h)=>items.push(obj('wall',x,z,0,w,h))
  let p,path
- if(id===51){
+ if(id===52){
+  // The rear column limits a parallel shift toward the passenger side.
+  const target=obj('ego',.18+Math.random()*.025,5,-(.115+Math.random()*.025))
+  const straight=1.9+Math.random()*.7,arc=.65+Math.random()*.6
+  p=advance(advance(axle(target),-straight,0),-arc,-1)
+  path=[[-1,arc],[0,straight]]
+  wall(-1.68,4.9,.28,6.2)
+  items.push(obj('pillar',1.4,6.94,0,.74,.78),obj('car',2.68,4.2))
+  wall(0,7.9,8,.22)
+ }else if(id===51){
   ({p,path}=mirrorEntry())
   for(const x of [-2.5,2.5])items.push(obj('car',x,5))
   wall(0,7.85,14,.2)
@@ -310,6 +321,7 @@ export function course(id,endWall=false,side=1){
  const end=center(p)
  items.push({...obj('bay',end.x,end.z,end.t),target:true})
  if([10,11,22,24,39,40,42].includes(id))items.at(-1).w=2.3
+ if(id===52)Object.assign(items.at(-1),{x:0,t:0,side:end.x,tilt:end.t,w:3,h:5.3,driverDoor:true})
  if(id===43||id===45){items.at(-1).w=2.4;items.at(-1).h=id===43?5.3:5.8}
  if(id===47)Object.assign(items.at(-1),{x:-.18,side:.18,w:2.6,h:5.3,minSides:[.38,.12]})
  if([44,46,48].includes(id))items.at(-1).w=2.2
